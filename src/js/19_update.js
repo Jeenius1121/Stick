@@ -38,7 +38,7 @@ const Updater={
  promptNative(){
   const i=this.info;
   UI.modal({title:'Nouvelle version de l’application',color:'#ffd23c',
-   html:`<p>La version <b>v${esc(i.version)}</b> demande d’installer une nouvelle APK (nouvelles fonctions natives). Ta progression est conservée si tu installes par-dessus l’application actuelle.</p>${this.notes()}`,
+   html:`<p>La version <b>v${esc(i.version)}</b> demande d’installer une nouvelle APK (nouvelles fonctions natives). Par précaution, exporte d’abord ta progression (Paramètres › Données › Exporter) : si Android refuse l’installation par-dessus, tu pourras la réimporter après réinstallation.</p>${this.notes()}`,
    buttons:[{t:'Plus tard'},{t:'Télécharger l’APK',cls:'primary',fn:()=>Platform.open(i.apk&&i.apk.url||RELEASES_URL+'/latest')}]});
  },
  async download(silent){
