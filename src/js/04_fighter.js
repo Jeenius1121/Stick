@@ -8,15 +8,55 @@ const ARCH={
   w:{sidekick:1.2,backfist:1.1,crescent:1.1,stomp:1.2,kiball:2.6,beam:1.6,lightning:2.2,palm:2.2,teleport:1.2,grab:.5,groundslam:.4,shuriken:0,shoryu:.5},sup:{rush:.6,meteor:.6,beam:2.5}},
  VOLT:{name:'Volt',col:'#ffd23c',spd:3.7,jump:13.2,react:7,block:.2,dodge:.35,combo:.85,aggro:.8,aerial:.65,weight:.95,dmg:1,lw:4,kite:0,wall:1,ball:'elec',
   w:{flyknee:2,dropkick:2,bicycle:2,flashkick:1.8,crescent:1.5,elbowdrop:1.6,lowkick:1.2,haymaker:.5,airkick:1.8,airpunch:1.5,airspin:1.6,axe:1.8,divekick:2,tornado:1.8,roundhouse:1.4,shoryu:1.1,lightning:.7,kiball:.6,shuriken:0,beam:0,groundslam:.8},sup:{rush:1,meteor:2,beam:.4}},
+ JADE:{name:'Jade',col:'#47f59a',spd:3.7,jump:12.8,react:7,block:.3,dodge:.35,combo:.85,aggro:.88,aerial:.45,weight:1,dmg:1.1,lw:4.4,kite:0,wall:1,ball:'ki',w:{},sup:{rush:1.2,meteor:1,beam:1}},
+ NOVA:{name:'Nova',col:'#ff4fa3',spd:3.9,jump:13.4,react:6.5,block:.2,dodge:.5,combo:.88,aggro:.82,aerial:.7,weight:.85,dmg:.95,lw:3.8,kite:0,wall:1,ball:'ki',
+  w:{flashkick:1.8,crescent:1.6,bicycle:1.8,tornado:2,airspin:1.8,airkick:1.6,divekick:1.6,dropkick:1.4,backfist:1.3,shuriken:1.6,teleport:1.6,mill:1.4,kiball:0,beam:0,lightning:0,grab:.5,groundslam:.3,haymaker:.3,shoulder:.3,lariat:.3},sup:{rush:1,meteor:2,beam:0}},
+ TITAN:{name:'Titan',col:'#d6914a',spd:2.35,jump:11.2,react:10,block:.42,dodge:.05,combo:.65,aggro:.9,aerial:.12,weight:1.6,dmg:1.3,lw:6.4,kite:0,breaker:1,wall:0,ball:'fire',armor:7.5,
+  w:{grab:3,hammer:2.4,lariat:2.2,shoulder:2,headbutt:2,haymaker:2,groundslam:2.4,airslam:2,stomp:2,bodyblow:1.6,palm:1.2,uppercut:1.4,shoryu:1,flashkick:0,dropkick:0,bicycle:0,tornado:0,divekick:.3,airspin:.4,flurry:.4,mill:.6,kiball:.2,beam:0,lightning:0,shuriken:0,teleport:0,flyknee:.3,crescent:.2},sup:{rush:1.6,meteor:1.6,beam:0}},
+ GIVRE:{name:'Givre',col:'#bfe8ff',spd:3.3,jump:12.2,react:7,block:.4,dodge:.3,combo:.78,aggro:.72,aerial:.3,weight:1.05,dmg:1,lw:4.2,kite:110,wall:0,ball:'ice',
+  w:{kiball:2.2,palm:1.8,sidekick:1.5,lowkick:1.4,backfist:1.2,sweep:1.6,crescent:1.2,lightning:1.2,beam:1.2,teleport:.6,shuriken:0,grab:.8,groundslam:.6},sup:{rush:.6,meteor:.4,beam:2.4}},
 };
+// fiche de chaque combattant : présentation, statistiques (1-5), déblocage et coups du joueur
+const INFO={
+ BRAISE:{title:'La brute ardente',bio:'Cogneur au sang chaud : prises, coups de massue et poings enflammés. Lent, mais chaque coup fait trembler la tour.',st:[5,2,4,2],style:'Corps à corps · Prises',
+  chain:['jab','cross','hook','haymaker'],hv:{n:'haymaker',f:'shoulder',u:'shoryu',d:'groundslam'},air:{n:'bicycle',d:'airslam',u:'tornado'},sp:{n:'kiball',u:'shoryu',d:'chargeup'},su:'rush'},
+ OMBRE:{title:'Le ninja fantôme',bio:'Le plus rapide de la tour. Shurikens, téléportations et rafales de coups : il frappe là où on ne l’attend pas.',st:[2,5,2,4],style:'Vitesse · Feintes',
+  chain:['jab','jab2','flurry','spinkick'],hv:{n:'spinkick',f:'dashpunch',u:'flashkick',d:'sweep'},air:{n:'airspin',d:'divekick',u:'tornado'},sp:{n:'shuriken',u:'teleport',d:'chargeup'},su:'rush'},
+ ECLAT:{title:'La mage d’énergie',bio:'Elle garde ses distances et pilonne à coups de sphères, de foudre et de rayons. Redoutable de loin, fragile de près.',st:[3,3,3,5],style:'Distance · Énergie',
+  chain:['jab','cross','palm'],hv:{n:'sidekick',f:'dashpunch',u:'shoryu',d:'sweep'},air:{n:'airkick',d:'axe',u:'airspin'},sp:{n:'kiball',u:'teleport',d:'lightning'},su:'beam'},
+ VOLT:{title:'L’acrobate électrique',bio:'Toujours en l’air : coups de genou volants, ciseaux et plongeons. Il électrise tout ce qu’il touche.',st:[3,4,2,4],style:'Aérien · Électrique',
+  chain:['jab','cross','knee','flyknee'],hv:{n:'roundhouse',f:'dropkick',u:'flashkick',d:'groundslam'},air:{n:'bicycle',d:'divekick',u:'tornado'},sp:{n:'kiball',u:'lightning',d:'chargeup'},su:'meteor'},
+ JADE:{title:'La touche-à-tout',bio:'Équilibrée en tout, elle s’adapte à chaque adversaire. Rayon d’énergie dévastateur en super attaque.',st:[3,4,3,3],style:'Polyvalente',unlock:{lvl:3,coins:400},
+  chain:['jab','jab2','cross','hook','uppercut'],hv:{n:'roundhouse',f:'dashpunch',u:'shoryu',d:'groundslam'},air:{n:'airkick',d:'axe',u:'airspin'},sp:{n:'kiball',u:'teleport',d:'palm'},su:'beam'},
+ NOVA:{title:'L’étoile filante',bio:'Gymnaste insaisissable qui enchaîne vrilles, ciseaux et tornades. Légère : elle vole loin quand on la touche.',st:[2,5,1,5],style:'Acrobaties · Combos aériens',unlock:{lvl:5,coins:700},
+  chain:['jab','backfist','crescent','spinkick'],hv:{n:'crescent',f:'dropkick',u:'flashkick',d:'sweep'},air:{n:'airspin',d:'divekick',u:'tornado'},sp:{n:'shuriken',u:'teleport',d:'tornado'},su:'meteor'},
+ TITAN:{title:'Le colosse de bronze',bio:'Une montagne de muscles. Son armure encaisse les petits coups sans broncher pendant qu’il frappe : impossible de l’interrompre.',st:[5,1,5,2],style:'Armure · Puissance',unlock:{lvl:8,coins:1000},
+  chain:['jab','cross','headbutt','hammer'],hv:{n:'hammer',f:'lariat',u:'shoryu',d:'groundslam'},air:{n:'airpunch',d:'airslam',u:'airspin'},sp:{n:'palm',u:'groundslam',d:'chargeup'},su:'rush'},
+ GIVRE:{title:'Le sorcier de glace',bio:'Ses sphères de glace gèlent net l’adversaire, le temps de placer la suite. Patient, précis, glacial.',st:[3,3,4,4],style:'Contrôle · Gel',unlock:{lvl:12,coins:1400},
+  chain:['jab','lowkick','backfist','sidekick'],hv:{n:'sidekick',f:'dashpunch',u:'flashkick',d:'sweep'},air:{n:'airkick',d:'axe',u:'airspin'},sp:{n:'kiball',u:'palm',d:'lightning'},su:'beam'},
+};
+const ROSTER=Object.keys(ARCH);
+// niveaux de difficulté de l'IA
+const DIFF={
+ facile:{n:'Facile',react:1.9,block:.35,dodge:.4,combo:.45,aggro:.55,dmg:.7},
+ normal:{n:'Normal',react:1.3,block:.75,dodge:.75,combo:.8,aggro:.8,dmg:.88},
+ difficile:{n:'Difficile',react:1,block:1,dodge:1,combo:1,aggro:1,dmg:1},
+ legende:{n:'Légende',react:.72,block:1.35,dodge:1.3,combo:1.15,aggro:1.08,dmg:1.12},
+};
+function archFor(key,diff){
+ const b=ARCH[key],m=DIFF[diff];if(!m)return b;
+ return Object.assign({},b,{react:b.react*m.react,block:Math.min(.72,b.block*m.block),dodge:Math.min(.7,b.dodge*m.dodge),combo:Math.min(.97,b.combo*m.combo),aggro:Math.min(.98,b.aggro*m.aggro),dmg:b.dmg*m.dmg});
+}
 let MSER=0;
-const KO_HITS=20,KO_DOWN=150,KO_BACK=60*8;
+const KO_DOWN=150;
 
 class Fighter{
- constructor(id,key){
-  this.id=id;this.key=key;this.A=ARCH[key];this.name=this.A.name;this.col=this.A.col;this.dark=shade(this.col,.55);this.glowC=rgba(this.col,.2);
+ constructor(id,key,o={}){
+  this.id=id;this.key=key;this.A=o.diff?archFor(key,o.diff):ARCH[key];this.name=this.A.name;this.col=o.color||this.A.col;this.dark=shade(this.col,.55);this.glowC=rgba(this.col,.2);
+  this.human=!!o.human;this.team=o.team||0;this.spawnF=o.spawnF;this.maxHits=o.maxHits||RULES.koHits;this.stocks=o.stocks??Infinity;this.out=false;this.guest=!!o.guest;this.diff=o.diff||null;
+  this.st={dmg:0,kos:0,deaths:0,maxCombo:0,parries:0,supers:0,landed:0};this.buff={rage:0,speed:0,shield:0};this.frozen=0;this.inp={chain:0,lastA:-99};
   this.x=W/2;this.y=H/2;this.vx=0;this.vy=0;this.face=1;this.onGround=false;this.jumps=2;this.wall=0;this.wallSliding=false;
-  this.state='free';this.mode='norm';this.present=false;this.respawnT=20+id*28;
+  this.state='free';this.mode='norm';this.present=false;this.respawnT=o.respawnT??(20+id*28);
   this.pose=POSES.stance.slice();this.pFrom=this.pose.slice();this.pTo=POSES.stance;this.bt=0;this.bd=1;this.hurtPose=POSES.hurt;
   this.J=Array.from({length:11},()=>({x:0,y:0}));
   this.rag=Array.from({length:11},()=>({x:0,y:0,vx:0,vy:0,ox:0,oy:0,ivx:0,ivy:0,cx:0,cy:0}));
@@ -44,8 +84,9 @@ class Fighter{
 
  // ---------- apparition ----------
  spawn(){
-  const sp=findSpot(-1),x=sp.x,y=sp.y;
-  Object.assign(this,{x,y,vx:0,vy:3,present:true,mode:'norm',state:'free',ko:false,dmg:0,energy:30,inv:70,entering:true,hidden:false,juggle:0,taken:0,downT:0,pinBy:null,fingerPin:null,hits:0,koOut:false,nav:null,sx:1,rot:0});
+  const sp=findSpot(-1,this.spawnF),x=sp.x,y=sp.y;
+  Object.assign(this,{x,y,vx:0,vy:3,present:true,mode:'norm',state:'free',ko:false,dmg:0,energy:this.human?40:30,inv:70,entering:true,hidden:false,juggle:0,taken:0,downT:0,pinBy:null,fingerPin:null,hits:0,koOut:false,nav:null,sx:1,rot:0,frozen:0,combo:0});
+  this.buff.rage=this.buff.speed=this.buff.shield=0;
   this.pose=POSES.tuck.slice();this.endMoveQuiet();this.solve();
   FX.glow(x,y-40,140,this.col,20);FX.ring(x,y-40,6,70,this.col,18,4);FX.sparks(x,y-40,14,this.col,7,null,0,18,2);sfx('tele',.8);
   if(this.back){this.back=false;this.heat=Math.max(this.heat,4);FX.text(x,y-90,this.name.toUpperCase()+' REVIENT !',this.col,22,80)}
@@ -55,8 +96,10 @@ class Fighter{
   for(let i=0;i<5;i++){const p=this.rag[rint(0,10)];FX.embers(p.x,p.y,4,this.col,2)}
   FX.glow(this.cx(),this.cy(),90,this.col,20);FX.smoke(this.cx(),this.cy(),6,12,'#30333d');
   for(const p of this.rag)FX.fire(p.x,p.y,2,9,0.6,this.col);
-  this.fingerPin=null;this.present=false;this.mode='norm';this.ko=false;this.respawnT=KO_BACK;this.back=true;this.pinBy=null;this.state='free';hudDirty=true;
-  if(this.guest){this.respawnT=Infinity;this.back=false;this.koOut=false;this.active=false;FX.text(this.cx(),this.cy()-60,'JADE ÉLIMINÉ !',this.col,22,80)}
+  this.fingerPin=null;this.present=false;this.mode='norm';this.ko=false;this.respawnT=RULES.respawn;this.back=true;this.pinBy=null;this.state='free';hudDirty=true;
+  if(this.stocks<=0){this.out=true;this.respawnT=Infinity;this.back=false;FX.text(this.cx(),this.cy()-60,this.name.toUpperCase()+' ÉLIMINÉ !',this.col,22,80)}
+  if(this.guest){this.respawnT=Infinity;this.back=false;this.koOut=false;this.active=false;FX.text(this.cx(),this.cy()-60,this.name.toUpperCase()+' ÉLIMINÉ !',this.col,22,80)}
+  HOOK.vanish(this);
  }
 
  leave(){
@@ -121,7 +164,7 @@ class Fighter{
   const p=this.J[LIMB[h.l]];let x=p.x,y=p.y;if(h.off){x+=h.off[0]*this.face;y+=h.off[1]}const mv=this.move;
   this.hbOn=true;this.hbx=x;this.hby=y;this.hbr=h.r;
   for(const t of fighters){
-   if(t===this||!t.present||t.inv>0||t.hidden||t.pinBy||(t.ko&&t.mode==='rag'))continue;
+   if(t===this||!t.present||t.inv>0||t.hidden||t.pinBy||(t.ko&&t.mode==='rag')||!foe(this,t))continue;
    if(this.hitWins[w].includes(t))continue;
    if(t.hurt(x,y,h.r)){this.hitWins[w].push(t);this.resolve(t,h,x,y);if(this.move!==mv)return}
   }
@@ -149,6 +192,8 @@ class Fighter{
   if(this.burnCd>0)this.burnCd-=k;
   if(this.env.regen&&!this.ko&&this.energy<100){this.energy=Math.min(100,this.energy+this.env.regen*k);if(Math.random()<0.05*k)FX.sparks(this.x+rnd(-10,10),this.y-rnd(10,60),1,'#ffcf8a',1.5,-Math.PI/2,0.6,20,1.4)}
   this.inv=Math.max(0,this.inv-k);this.flash=Math.max(0,this.flash-k);this.heat*=Math.pow(.985,k);
+  if(this.frozen>0)this.frozen=Math.max(0,this.frozen-k);
+  const B=this.buff;if(B.rage>0)B.rage-=k;if(B.speed>0)B.speed-=k;if(B.shield>0)B.shield-=k;
   if(this.comboT>0){this.comboT-=k;if(this.comboT<=0)this.combo=0}
   if(this.grudgeT>0)this.grudgeT-=k;
   for(const n in this.cd)if(this.cd[n]>0)this.cd[n]-=k;
@@ -156,7 +201,7 @@ class Fighter{
   if(this.hitstop>0){this.hitstop-=k;return}
   this.hbOn=false;
   if(this.mode==='rag'){this.ragUpdate(k);return}
-  AI.think(this,k);
+  if(this.human)Player.think(this,k);else AI.think(this,k);
   if(this.mode==='rag'||!this.present)return;
   this.lowGrav=false;
   switch(this.state){
@@ -171,7 +216,7 @@ class Fighter{
  }
  locomote(k){
   const ai=this.ai,A=this.A;
-  const tv=ai.mv*A.spd*(this.energy>=100?1.1:1);
+  const tv=ai.mv*A.spd*(this.energy>=100?1.1:1)*(this.buff.speed>0?1.35:1);
   const acc=this.onGround?(this.env&&this.env.fric?0.16:0.9):0.4;
   this.vx+=clamp(tv-this.vx,-acc*k,acc*k);
   if(ai.face)this.face=ai.face;else if(ai.mv)this.face=sgn(ai.mv);
@@ -290,7 +335,7 @@ class Fighter{
   }
   const st=POSES.stance;for(let i=0;i<10;i++)T[i]=st[i];
   const br=Math.sin(time*0.09+this.id*1.7);T[0]+=br*2.5;T[3]+=br*5;T[5]+=br*4;
-  if(this.hits>=KO_HITS*0.65){T[0]+=10;T[1]+=12;T[4]+=15}
+  if(this.hits>=this.maxHits*0.65){T[0]+=10;T[1]+=12;T[4]+=15}
   return T;
  }
  solve(){
@@ -304,7 +349,7 @@ class Fighter{
   else if(this.trail.length)this.trail.shift();
   // aura pleine énergie
   if(this.energy>=100&&Math.random()<0.55*k){const p=this.J[rint(0,10)];FX.fire(p.x+rnd(-5,5),p.y+rnd(-4,4),1,7,1.2,this.col)}
-  if(this.hits>=KO_HITS*0.75&&Math.random()<0.08*k)FX.smoke(this.J[0].x,this.J[0].y-4,1,5,'#55565e');
+  if(this.hits>=this.maxHits*0.75&&Math.random()<0.08*k)FX.smoke(this.J[0].x,this.J[0].y-4,1,5,'#55565e');
   if(this.charging){
    this.energy=Math.min(100,this.energy+(this.move&&this.move.n==='chargeup'?0.75:0)*k);
    const h=this.J[6];if(Math.random()<0.8*k){const a=Math.random()*TAU,R=rnd(30,60);const p=mk(K_SPARK,h.x+Math.cos(a)*R,h.y+Math.sin(a)*R,-Math.cos(a)*R/9,-Math.sin(a)*R/9,9,1.8,this.col,0,0)}
@@ -316,6 +361,10 @@ class Fighter{
   if(this.meteor&&Math.random()<0.6*k){FX.fire(this.x+rnd(-10,10),this.y-30+rnd(-20,20),2,18,1.5);FX.smoke(this.x,this.y-30,1,10)}
   this.ribbon();
   if(this.key==='VOLT'&&Math.abs(this.vx)>3&&Math.random()<0.15*k){const p=this.J[rint(0,10)];FX.sparks(p.x,p.y,1,'#fff58a',3,null,0,8,1.2)}
+  if(this.key==='GIVRE'&&Math.random()<0.06*k){const p=this.J[rint(0,10)];mk(K_EMBER,p.x,p.y,rnd(-.3,.3),rnd(.2,.6),rnd(30,50),rnd(1.2,2),'#e6f8ff',0.02,0.01)}
+  if(this.frozen>0&&Math.random()<0.25*k){const p=this.J[rint(0,10)];FX.sparks(p.x,p.y,1,'#dff6ff',1.5,null,0,10,1.2)}
+  if(this.buff.rage>0&&Math.random()<0.35*k){const p=this.J[rint(0,10)];FX.fire(p.x,p.y,1,8,1,'#ff3b3b')}
+  if(this.buff.speed>0&&Math.random()<0.3*k&&Math.abs(this.vx)>1.5)FX.ghost(this);
  }
 
  burn(){
@@ -327,7 +376,7 @@ class Fighter{
   FX.fire(this.cx(),this.fy()-6,16,14,4);FX.text(this.cx(),this.fy()-80,'BRÛLÉ !','#ff8a3d',16,40);sfx('fire');
  }
  ribbon(){
-  if(this.key!=='OMBRE')return;const hd=this.J[0];let px=hd.x-this.face*4,py=hd.y-2;
+  if(this.key!=='OMBRE'&&this.key!=='NOVA')return;const hd=this.J[0];let px=hd.x-this.face*4,py=hd.y-2;
   if(Math.hypot(this.rib[0].x-px,this.rib[0].y-py)>40)for(const r of this.rib){r.x=px;r.y=py}
   for(const r of this.rib){r.x+=(px-r.x)*0.45;r.y+=(py-r.y)*0.45+0.6;const dx=r.x-px,dy=r.y-py,d=Math.hypot(dx,dy);if(d>6){r.x=px+dx/d*6;r.y=py+dy/d*6}px=r.x;py=r.y}
  }
@@ -349,8 +398,9 @@ class Fighter{
   if(this.pinBy||this.fingerPin){this.still=0;return}
   const hp=this.rag[2],hv=Math.hypot(hp.vx,hp.vy);
   if(hv<0.9&&this.ragT>20)this.still+=k;else this.still=Math.max(0,this.still-k*0.5);
-  if(this.ko){if(this.still>10||this.ragT>300){this.downT+=k;if(this.downT>KO_DOWN)this.vanish()}return}
+  if(this.ko){if(this.still>10||this.ragT>300){this.downT+=k;if(this.downT>RULES.koDown)this.vanish()}return}
   if(this.still>8||this.ragT>420){this.getUp();return}
+  if(this.human){if(Input.tech&&this.ragT>14&&hv<12&&this.juggle<8&&!this.ragNearGround()){Input.tech=false;this.airTech()}else if(Input.tech&&this.still>2){Input.tech=false;this.getUp()}return}
   if(this.ragT>24&&hv<10&&hv>1.2&&this.juggle<6&&Math.random()<0.016*k*(1+this.A.aerial*2.5)&&!this.ragNearGround())this.airTech();
  }
  ragNearGround(){for(const p of this.rag)if(solidXY(p.x,p.y+14))return true;return false}
@@ -434,25 +484,31 @@ class Fighter{
 
 // ================= résolution des coups =================
 function comboPopup(a){
- const n=a.combo;if(n<3)return;
+ const n=a.combo;if(a.st&&n>a.st.maxCombo)a.st.maxCombo=n;if(n<3)return;
  if(a.cpop&&texts.includes(a.cpop)){a.cpop.str=n+' COUPS';a.cpop.l=a.cpop.m=50;a.cpop.size=Math.min(34,18+n*1.2);a.cpop.x=a.J[0].x;a.cpop.y=a.J[0].y-30}
  else{FX.text(a.J[0].x,a.J[0].y-30,n+' COUPS',a.col,20,50);a.cpop=texts[texts.length-1]}
  if(n===8||n===15||n===25){FX.text(a.J[0].x,a.J[0].y-60,pick(['ÉNORME !','INARRÊTABLE !','DÉLUGE !','QUELLE SÉRIE !']),'#ffffff',22,60)}
 }
 function applyHit(t,a,h,dir,x,y){
  if(!t.present||t.inv>0)return false;
- const dm=h.d*(a?a.A.dmg:1);
+ if(t.buff&&t.buff.shield>0){FX.ring(t.cx(),t.cy(),6,48,'#7df9ff',12,4);FX.sparks(x,y,6,'#bff8ff',5);sfx('block',.7);if(a)a.hitstop=Math.max(a.hitstop,3);return false}
+ const dm=h.d*(a?a.A.dmg*(a.buff&&a.buff.rage>0?1.5:1):1);
  t.dmg+=dm;t.flash=5;if(a){t.grudge=a;t.grudgeT=300}
  if(t.grabbed||t.rushT)t.releaseHeld();
  if(t.pinBy&&t.pinBy!==a)t.pinBy=null;
- if(a){a.energy=Math.min(100,a.energy+dm*0.9);a.hitConnected=true;a.combo=a.comboT>0?a.combo+1:1;a.comboT=75;a.heat+=1.5+dm*0.15;a.ai.idle=0;comboPopup(a)}
+ if(a){a.energy=Math.min(100,a.energy+dm*0.9);a.hitConnected=true;a.combo=a.comboT>0?a.combo+1:1;a.comboT=75;a.heat+=1.5+dm*0.15;a.ai.idle=0;if(a.st){a.st.dmg+=dm;a.st.landed++}comboPopup(a)}
  t.energy=Math.min(100,t.energy+dm*0.5);t.heat+=1.5+dm*0.15;t.taken++;t.hits+=h.noStop?0.34:1;
  const airborne=t.mode==='rag'||!t.onGround;if(airborne)t.juggle++;
  let F=(h.b+h.g*t.dmg/100)/t.A.weight*((t.env&&t.env.kb)||1),launch=!!h.launch||!!h.trip;
  if(t.juggle>7){F=Math.max(F,12);launch=true}
  let ko=false;
- if(!t.ko&&t.hits>=KO_HITS){ko=true;F=Math.max(F*1.4+5,13);launch=true}
+ if(!t.ko&&t.hits>=t.maxHits){ko=true;F=Math.max(F*1.4+5,13);launch=true}
  if(F>9.5)launch=true;
+ HOOK.hit(t,a,dm,F,ko);
+ // armure (Titan) : les coups légers ne l'interrompent pas pendant qu'il attaque
+ if(!ko&&t.A.armor&&t.mode==='norm'&&t.state==='attack'&&F<t.A.armor&&!h.grab){
+  t.flash=4;FX.sparks(x,y,7,'#ffd9a0',5,null,0,12,1.8);FX.ring(x,y,4,30,'#ffcf8a',10,3);sfx('metal',.7);
+  if(a)a.hitstop=Math.max(a.hitstop,3);t.hitstop=Math.max(t.hitstop,1.5);return true}
  const ang=h.a*D2R;let vx=Math.cos(ang)*F*dir,vy=Math.sin(ang)*F;
  if(h.spike&&t.mode==='norm'&&t.onGround){vy=-Math.abs(vy)*0.5;envHit(t.x,t.y+10,18,25,0,a)}
  if(!h.noFx)FX.hit(x,y,F,a?a.col:'#ffffff',dir,h.fx);
@@ -460,21 +516,25 @@ function applyHit(t,a,h,dir,x,y){
  const hs=clamp(2+F*0.5,3,12)*(ko?1.8:1);
  if(a)a.hitstop=Math.max(a.hitstop,hs*(h.noStop?0.15:1));t.hitstop=Math.max(t.hitstop,hs*(h.noStop?0.25:1));
  if(ko)doKO(t,a,x,y);
- if(launch){if(t.mode==='rag')t.ragImpulse(vx,vy,1);else t.toRag(vx,vy,dir*rnd(0.05,0.16));t.ragPow=Math.max(t.ragPow,F);t.ko=t.ko||ko}
+ if(launch){if(t.mode==='rag')t.ragImpulse(vx,vy,1);else t.toRag(vx,vy,dir*rnd(0.05,0.16));t.ragPow=Math.max(t.ragPow,F);t.ko=t.ko||ko;t.frozen=0}
  else if(t.mode==='rag')t.ragImpulse(vx,vy,0.7);
  else{t.endMoveQuiet();t.state='hitstun';t.stun=h.s*(1+t.dmg/320);t.vx=vx;t.vy=vy;if(vy<-1)t.onGround=false;t.face=-dir;
-  t.hurtPose=h.hp?POSES[h.hp]:Math.abs(h.a)>55||Math.random()<.5?POSES.hurt:POSES.hurt2;t.nav=null;t.guardHP=0;t.flipT=-1;t.rot=0}
+  t.hurtPose=h.hp?POSES[h.hp]:Math.abs(h.a)>55||Math.random()<.5?POSES.hurt:POSES.hurt2;t.nav=null;t.guardHP=0;t.flipT=-1;t.rot=0;
+  if(h.freeze){t.frozen=h.freeze;t.stun=Math.max(t.stun,h.freeze);t.vx*=0.3;FX.shards(t.cx(),t.cy(),8,0,-2,['#dff6ff','#9fdcf5','#ffffff']);FX.text(t.cx(),t.cy()-50,'GELÉ !','#bfe8ff',18,45);sfx('freeze')}}
  return true;
 }
 function doKO(t,a,x,y){
  t.koOut=true;t.downT=0;hudDirty=true;
- if(a){a.kos++;a.heat+=10;if(Math.random()<.6)a.ai.taunt=true}
+ if(Number.isFinite(t.stocks))t.stocks--;
+ if(t.st)t.st.deaths++;
+ if(a){a.kos++;if(a.st)a.st.kos++;a.heat+=10;if(Math.random()<.6)a.ai.taunt=true}
  t.heat+=12;
  FX.text(x,y-30,'K.O. !','#ffffff',44,90);
  if(a)FX.text(x,y-70,a.name.toUpperCase()+' ▸ '+t.name.toUpperCase(),a.col,16,90);
  slowmo(0.22,50);flash(.45);invert(5);punch=Math.max(punch,.22);
  FX.ring(x,y,8,140,'#ffffff',26,7);FX.ring(x,y,8,220,a?a.col:'#ffffff',34,4);FX.glow(x,y,260,a?a.col:'#ffffff',22);
  sfx('ko');shake(16);
+ HOOK.ko(t,a);
 }
 function clash(a,b,x,y){
  for(const f of [a,b]){const d=sgn(f.x-x)||-f.face;f.endMoveQuiet();f.state='hitstun';f.stun=16;f.vx=d*6;f.vy=-2;f.onGround=false;f.hurtPose=POSES.hurt2;f.hitstop=10;f.heat+=3}
@@ -489,6 +549,7 @@ function blockHit(t,a,h,dir,x,y){
  if(a&&a.mode==='norm'&&a.state==='attack'&&t.guardT<7){
   a.endMoveQuiet();a.state='hitstun';a.stun=34;a.hurtPose=POSES.hurt2;a.vx=-dir*3;
   FX.text(gx,gy-24,'PARADE !','#9fe6ff',24);FX.glow(gx,gy,100,'#9fe6ff',10);slowmo(.45,18);t.state='free';t.ai.counter=true;t.ai.t=0;
+  if(t.st)t.st.parries++;HOOK.parry(t,a);
  }else if(t.guardHP>30){
   t.state='hitstun';t.stun=42;t.hurtPose=POSES.hurt2;t.guardHP=0;
   FX.text(gx,gy-24,'GARDE BRISÉE !','#ff9a6b',22);FX.shards(gx,gy,10,dir*3,-2,['#9fe6ff','#ffffff']);sfx('glass');shake(5);
@@ -496,7 +557,7 @@ function blockHit(t,a,h,dir,x,y){
 }
 function startGrab(a,t){
  t.endMoveQuiet();t.toRag(0,-1,0);t.ragPow=0;t.dmg+=2;t.heat+=3;a.heat+=3;
- const W=a.key==='BRAISE'?{suplex:3,judo:2,clinch:2,throwspin:1}:{suplex:1,judo:2,clinch:2,throwspin:2};
+ const W=a.key==='BRAISE'||a.key==='TITAN'?{suplex:3,judo:2,clinch:2,throwspin:1}:{suplex:1,judo:2,clinch:2,throwspin:2};
  const thr=wpick(Object.keys(W),n=>W[n]);
  a.pinMode=thr==='clinch'?'front':thr==='throwspin'?'h2':'hands';
  a.startMove(thr);a.grabbed=t;t.pinBy=a;
@@ -506,5 +567,5 @@ function startGrab(a,t){
 function startRush(a,t){
  if(t.mode!=='rag')t.toRag(0,0,0);t.pinBy=a;a.pinMode='front';t.ragPow=0;
  a.startMove('rushcombo');a.rushT=t;
- slowmo(.4,20);flash(.25,a.col);invert(3);FX.text(a.x,a.y-90,'DÉFERLANTE !',a.col,26,60);a.heat+=10;t.heat+=10;
+ slowmo(.4,20);flash(.25,a.col);invert(3);FX.text(a.x,a.y-90,'DÉFERLANTE !',a.col,26,60);a.heat+=10;t.heat+=10;if(a.human)Platform.haptic('heavy');
 }

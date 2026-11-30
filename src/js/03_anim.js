@@ -76,6 +76,8 @@ const POSES={
  judoA:[-62,10,-15,-10,-10,-5,120,104,60,88],
  judoB:[-25,20,-120,-150,-110,-140,125,110,50,90],
  judoC:[-28,25,60,85,55,80,125,110,50,90],
+ win:[-92,-12,-125,-100,-58,-82,112,100,68,92],
+ winB:[-86,-6,-100,-80,-75,-100,108,98,72,94],
 };
 const LIMB={head:0,neck:1,hip:2,e1:3,h1:4,e2:5,h2:6,k1:7,f1:8,k2:9,f2:10};
 // ragdoll : [a,b,longueur,raideur]
@@ -174,4 +176,5 @@ M('backflip',{k:[['tuck',20],['crouch',6]],v:[[0,-4.5,-8.5,'set']],rot:[0,20,1],
 M('roll',{k:[['crouch',18],['stance',4]],v:[[0,7,0,'keepx',16]],rot:[0,18,-1],inv:[0,14]});
 M('taunt',{k:[['taunt',50],['stance',8]]});
 M('chargeup',{k:[['charge',60],['stance',6]],ev:[[0,'auraStart']]});
+M('victory',{k:[['win',14],['winB',12],['win',12],['winB',12],['win',40],['stance',8]]});
 const MOVE_AI=Object.values(MOVES).filter(m=>m.w>0&&!m.sup);

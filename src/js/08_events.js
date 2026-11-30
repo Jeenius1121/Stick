@@ -5,10 +5,14 @@ const EV_GAP=60*30;
 let mutT=rnd(60*50,60*80),evT=EV_GAP,lastEv='',evActive=null,evAuto=true;
 let closedF=-1,closeWarnT=0,closeT=0,lockSave=[];
 
-// ----- invité surprise : 5e stickman temporaire -----
-ARCH.JADE={name:'Jade',col:'#47f59a',spd:3.7,jump:12.8,react:7,block:.3,dodge:.35,combo:.85,aggro:.88,aerial:.45,weight:1,dmg:1.1,lw:4.4,kite:0,wall:1,ball:'ki',w:{},sup:{rush:1.2,meteor:1,beam:1}};
-const guest=new Fighter(4,'JADE');guest.guest=true;guest.respawnT=Infinity;guest.active=false;guest.leaveT=0;fighters.push(guest);
-function guestIn(dur){guest.respawnT=1;guest.leaveT=dur;guest.back=false;guest.active=true}
+// ----- invité surprise : un combattant de plus, temporaire -----
+let guest=null;
+function guestIn(dur){
+ const used=fighters.filter(f=>f.present||f.respawnT<Infinity).map(f=>f.key),opts=ROSTER.filter(k=>!used.includes(k));
+ const key=opts.includes('JADE')?'JADE':pick(opts.length?opts:ROSTER);
+ guest=new Fighter(fighters.length,key,{guest:true,respawnT:1});guest.leaveT=dur;guest.active=true;fighters.push(guest);hudDirty=true;
+}
+function guestCleanup(){if(guest&&!guest.active&&!guest.present){const i=fighters.indexOf(guest);if(i>=0)fighters.splice(i,1);guest=null;hudDirty=true}}
 
 // ----- monstre destructeur -----
 const MS=2.6;
@@ -20,12 +24,13 @@ class Monster{
   this.name='Monstre';this.col='#ff3b3b';this.seen=new Set();this.hitCd=new Map();this.rot=0;
  }
  cx(){return this.x}cy(){return this.y-85}fy(){return this.y}
+ foe(o){return !(this.side&&o.team===this.side)}
  alive(){return this.present&&this.state!=='dead'&&this.state!=='leave'}
  hurt(x,y,r){if(!this.alive())return false;const nx=clamp(x,this.x-28,this.x+28),ny=clamp(y,this.y-176,this.y);return (nx-x)**2+(ny-y)**2<r*r}
- spawn(dur){
+ spawn(dur,hp=150){
   const pop=[0,1,2,3].filter(f=>f!==closedF).map(f=>({f,n:fighters.filter(o=>o.present&&floorOf(o.fy()-5)===f).length})).sort((a,b)=>b.n-a.n);
   const fl=pop[0].n>0?pop[0].f:pick(pop).f;
-  Object.assign(this,{x:rnd(150,W-150),y:fl*FH+CELL+178,vx:0,vy:0,onGround:false,face:pick([-1,1]),present:true,state:'enter',st:0,dur,hp:150,maxhp:150,
+  Object.assign(this,{x:rnd(150,W-150),y:fl*FH+CELL+178,vx:0,vy:0,onGround:false,face:pick([-1,1]),present:true,state:'enter',st:0,dur,hp,maxhp:hp,
    flash:0,smashCd:60,stompCd:rnd(240,360),ph:0,lastHit:null,heat:8,stomping:false,heavy:false,rot:0});
   this.seen=new Set();this.hitCd=new Map();this.clearBody();this.solve();
   FX.glow(this.x,this.y-90,340,'#ff3b3b',30);FX.smoke(this.x,this.y-90,22,30,'#1a0f12');FX.ring(this.x,this.y-90,10,180,'#ff3b3b',24,6);shake(12);sfx('roar');
@@ -36,7 +41,7 @@ class Monster{
  }
  pickT(){
   let best=null,bd=1e9;
-  for(const o of fighters){if(!o.present||o.hidden||(o.ko&&o.mode==='rag'))continue;
+  for(const o of fighters){if(!o.present||o.hidden||(o.ko&&o.mode==='rag')||!this.foe(o))continue;
    let d=Math.abs(o.cx()-this.x)+Math.abs(o.fy()-this.y)*3;if(o===this.lastHit)d-=120;if(d<bd){bd=d;best=o}}
   return best;
  }
@@ -72,7 +77,7 @@ class Monster{
     if(Math.floor(this.ph/Math.PI)!==p0){shake(3.5);sfx('thud',.7);FX.dust(this.x+this.face*14,this.y,5,3,'#8d877d',10)}}}
   this.clearBody();
   // contact
-  if(this.state!=='enter')for(const o of fighters){if(!o.present||o.mode!=='norm'||o.inv>0||o.hidden||o.state==='attack'||this.hitCd.has(o))continue;
+  if(this.state!=='enter')for(const o of fighters){if(!o.present||o.mode!=='norm'||o.inv>0||o.hidden||o.state==='attack'||this.hitCd.has(o)||!this.foe(o))continue;
    if(Math.abs(o.x-this.x)<30&&o.y>this.y-176&&o.y-66<this.y){this.hitCd.set(o,90);applyHit(o,null,{d:2,a:-45,b:8,g:.5,s:22,launch:1,fx:'heavy'},sgn(o.x-this.x)||this.face,o.x,o.y-40)}}
   this.solve();
  }
@@ -81,7 +86,7 @@ class Monster{
   if(this.state==='enter'){this.state='walk';this.st=0;FX.text(this.x,this.y-210,'GRRRAAAH !','#ff3b3b',30,80);sfx('roar');shake(14)}
   if(this.stomping){this.stomping=false;this.state='walk';
    FX.ring(this.x,this.y-4,10,230,'#ff7a2e',22,7);FX.glow(this.x,this.y,260,'#ff5a3c',14);
-   for(const o of fighters){if(!o.present||o.inv>0||o.hidden||o.pinBy||(o.ko&&o.mode==='rag'))continue;
+   for(const o of fighters){if(!o.present||o.inv>0||o.hidden||o.pinBy||(o.ko&&o.mode==='rag')||!this.foe(o))continue;
     const dx=o.cx()-this.x;if(Math.abs(dx)<220&&Math.abs(o.fy()-this.y)<60)applyHit(o,null,{d:5,a:-78,b:10,g:.8,s:28,launch:1,fx:'heavy'},sgn(dx)||1,o.cx(),o.cy())}
    if(this.heavy){envHit(this.x,this.y+10,36,160,0,null);FX.text(this.x,this.y-200,'LE SOL CÈDE !','#ffb36b',20,60)}
   }else if(v>12)envHit(this.x,this.y+10,30,v*6,0,null);
@@ -89,7 +94,7 @@ class Monster{
  smash(){
   const h=this.J[6],f=this.face;
   envHit(h.x,h.y,36,160,f,null);FX.ring(h.x,h.y,10,120,'#ff7a2e',18,6);FX.glow(h.x,h.y,200,'#ff7a2e',12);FX.debris(h.x,h.y,10,['#8d877d','#5f6675'],f*3,-5,5);shake(13);sfx('hitH');sfx('boom',.5);
-  for(const o of fighters){if(!o.present||o.inv>0||o.hidden||o.pinBy||(o.ko&&o.mode==='rag'))continue;
+  for(const o of fighters){if(!o.present||o.inv>0||o.hidden||o.pinBy||(o.ko&&o.mode==='rag')||!this.foe(o))continue;
    const dx=(o.cx()-this.x)*f,dy=o.cy()-(this.y-80);if(dx>-20&&dx<140&&Math.abs(dy)<110)applyHit(o,null,{d:8,a:-32,b:14,g:1,s:30,launch:1,fx:'heavy'},f,o.cx(),o.cy())}
  }
  takeHit(d,a,x,y,dir){
@@ -102,7 +107,8 @@ class Monster{
  die(){
   this.state='dead';this.st=0;const a=this.lastHit;
   FX.text(this.x,this.y-210,'MONSTRE TERRASSÉ !','#ffffff',30,110);
-  if(a){a.kos++;hudDirty=true;FX.text(this.x,this.y-175,a.name.toUpperCase()+' +1 K.O.',a.col,18,110)}
+  if(a){a.kos++;if(a.st)a.st.kos++;hudDirty=true;FX.text(this.x,this.y-175,a.name.toUpperCase()+' +1 K.O.',a.col,18,110)}
+  HOOK.monsterDie(a);
   slowmo(.3,55);flash(.5,'#ff6b4a');invert(4);punch=Math.max(punch,.2);sfx('roar');
   for(let i=0;i<6;i++)queueBoom(this.x+rnd(-30,30),this.y-rnd(20,160),70,58,a,4+i*8);
  }
@@ -145,8 +151,8 @@ function drawMonster(g){
 }
 
 // ----- étage fermé temporairement -----
-function findSpot(excl){
- for(let i=0;i<80;i++){const f=pick([0,0,1,1,2,3]);if(f===excl||f===closedF)continue;const c=rint(3,45),r0=f*12+1;let ok=true;
+function findSpot(excl,want){
+ for(let i=0;i<80;i++){const f=want!=null&&i<40?want:pick([0,0,1,1,2,3]);if(f===excl||f===closedF)continue;const c=rint(3,45),r0=f*12+1;let ok=true;
   for(let r=r0;r<r0+5;r++)if(tAt(c,r)!==0){ok=false;break}if(ok)return{x:c*CELL+10,y:(r0+4)*CELL-1}}
  const f=[0,1,2,3].find(x=>x!==excl&&x!==closedF)??0;return{x:W/2,y:(f*12+5)*CELL-1};
 }
@@ -221,30 +227,38 @@ const EVENTS=[
  {id:'rage',lab:'Rage totale',n:'RAGE TOTALE',s:'super attaques pour tous',c:'#ffd23c',run(){for(const f of fighters)if(f.present)f.energy=100;return{rem:()=>0}}},
  {id:'vague',lab:"Vague d'explosions",n:"VAGUE D'EXPLOSIONS",s:"tout saute d'un mur à l'autre",c:'#ff7a2e',run(){waveStart();return{rem:()=>boomQ.length?Math.max(...boomQ.map(b=>b.t))+30:0}}},
  {id:'turbo',lab:'Turbo',n:'TURBO',s:'tout le monde accélère',c:'#5cf0ff',run(){turboT=60*14;return{rem:()=>turboT}}},
- {id:'invite',lab:'Invité surprise',n:'INVITÉ SURPRISE',s:'Jade entre dans la mêlée',c:'#47f59a',ok:()=>!guest.active,run(){guestIn(60*28);return{rem:()=>guest.active?guest.leaveT:0}}},
+ {id:'invite',lab:'Invité surprise',n:'INVITÉ SURPRISE',s:'un combattant de plus entre dans la mêlée',c:'#47f59a',ok:()=>!guest&&Game.mode==='sandbox',run(){guestIn(60*28);return{s:guest.name+' entre dans la mêlée',rem:()=>guest&&guest.active?guest.leaveT:0}}},
  {id:'monstre',lab:'Monstre',n:'UN MONSTRE ATTAQUE',s:'il détruit tout sur son passage',c:'#ff3b3b',ok:()=>!monster.present,run(){monster.spawn(60*30);return{rem:()=>monster.alive()?Math.max(0,monster.dur):0}}},
+ {id:'bonus',lab:'Pluie de bonus',n:'PLUIE DE BONUS',s:'soins, rage, vitesse, bouclier…',c:'#7df9ff',run(){PU.rain(7);return{rem:()=>PU.raining()}}},
  {id:'ferme',lab:'Étage fermé',c:'#ffcc33',ok:()=>closedF<0,run(){return closeFloorStart()}},
  {id:'foudre',lab:'Tempête de foudre',n:'TEMPÊTE DE FOUDRE',s:'le ciel se déchaîne',c:'#c8d4ff',run(){stormT=60*9;stormCd=20;return{rem:()=>stormT}}},
 ];
+function evOk(e){return(!e.ok||e.ok())&&Game.evAllowed(e)}
 function evBusy(){return !!(evActive&&evActive.rem()>0)}
 function cancelEvent(){
  blackoutT=0;quakeT=0;lowGT=0;rainN=0;turboT=0;stormT=0;boomQ.length=0;
  for(let i=marks.length-1;i>=0;i--)if(marks[i].storm)marks.splice(i,1);
  if(monster.alive()){monster.state='leave';monster.st=0;FX.text(monster.x,monster.y-200,"LE MONSTRE S'EN VA",'#ff8a7a',20,80)}
- if(guest.active){if(guest.present)guest.leave();else{guest.active=false;guest.respawnT=Infinity}}
+ if(guest&&guest.active){if(guest.present)guest.leave();else{guest.active=false;guest.respawnT=Infinity}}
  if(closedF>=0){if(closeWarnT>0){closedF=-1;closeWarnT=0}else reopenFloor()}
  if(evActive)banner('ÉVÉNEMENT ANNULÉ','retour au calme','#8b93a7');
- evActive=null;evT=EV_GAP;
+ evActive=null;evT=Game.evGap||EV_GAP;
 }
-function randomEvent(){if(evBusy())return false;const c=EVENTS.filter(e=>e.id!==lastEv&&(!e.ok||e.ok()));if(!c.length)return false;runEvent(pick(c));return true}
+function randomEvent(){if(evBusy())return false;const c=EVENTS.filter(e=>e.id!==lastEv&&evOk(e));if(!c.length)return false;runEvent(pick(c));return true}
 function runEvent(e){
  lastEv=e.id;const r=e.run()||{};const n=r.n||e.n;
- banner(n,r.s||e.s,e.c);evActive={n,c:e.c,rem:r.rem||(()=>0)};
+ banner(n,r.s||e.s,e.c);evActive={n,c:e.c,rem:r.rem||(()=>0)};HOOK.event&&HOOK.event(e);
 }
+function resetEvents(){
+ cancelEventQuiet();mutT=rnd(60*50,60*80);evT=Game.evGap||EV_GAP;lastEv='';
+}
+function cancelEventQuiet(){evActive=null;cancelEvent();texts.length=0}
 function eventsStep(k){
- mutT-=k;if(mutT<=0){mutT=rnd(60*50,60*80);const fs=[0,1,2,3].filter(f=>f!==closedF);mutateFloor(pick(fs),true)}
- if(evActive){if(evActive.rem()<=0){evActive=null;evT=EV_GAP}}
- else if(evAuto){evT-=k;if(evT<=0){const c=EVENTS.filter(e=>e.id!==lastEv&&(!e.ok||e.ok()));runEvent(pick(c))}}
+ guestCleanup();
+ if(Game.hold){monster.update(k);return}
+ mutT-=k;if(mutT<=0&&!Game.noMutate){mutT=rnd(60*50,60*80);const fs=[0,1,2,3].filter(f=>f!==closedF);mutateFloor(pick(fs),true)}
+ if(evActive){if(evActive.rem()<=0){evActive=null;evT=Game.evGap||EV_GAP}}
+ else if(evAuto){evT-=k;if(evT<=0){const c=EVENTS.filter(e=>e.id!==lastEv&&evOk(e));if(c.length)runEvent(pick(c));else evT=Game.evGap||EV_GAP}}
  if(blackoutT>0)blackoutT-=k;if(lowGT>0)lowGT-=k;
  if(turboT>0){turboT-=k;turboG+=k;if(turboG>=3){turboG=0;for(const f of fighters)if(f.present&&f.mode==='norm'&&!f.hidden&&(Math.abs(f.vx)>1.5||f.move))FX.ghost(f)}}
  if(quakeT>0){quakeT-=k;shake(3.5);
@@ -265,11 +279,7 @@ function drawEventPill(g){
  const txt=idle?'Prochain événement · '+Math.max(1,Math.ceil(evT/60/speedMul))+' s':evActive.n+' · '+Math.ceil(r/60/speedMul)+' s';
  const col=idle?'#8b93a7':evActive.c;
  g.font='600 13px Rubik, system-ui, sans-serif';const w=g.measureText(txt).width+26;
- const px=vw-w-10;g.globalAlpha=idle?.7:.92;g.fillStyle='rgba(8,9,14,.85)';g.beginPath();g.roundRect?g.roundRect(px,10,w,28,14):g.rect(px,10,w,28);g.fill();
- g.strokeStyle=col;g.lineWidth=1.5;g.stroke();g.fillStyle=col;g.beginPath();g.arc(px+13,24,4,0,TAU);g.fill();
- g.fillStyle=idle?'#c9cfdc':'#ffffff';g.textAlign='left';g.textBaseline='middle';g.fillText(txt,px+23,24.5);g.globalAlpha=1;
+ const px=Game.pillLeft?10:vw-w-10,py=uiTop;g.globalAlpha=idle?.7:.92;g.fillStyle='rgba(8,9,14,.85)';g.beginPath();g.roundRect?g.roundRect(px,py,w,28,14):g.rect(px,py,w,28);g.fill();
+ g.strokeStyle=col;g.lineWidth=1.5;g.stroke();g.fillStyle=col;g.beginPath();g.arc(px+13,py+14,4,0,TAU);g.fill();
+ g.fillStyle=idle?'#c9cfdc':'#ffffff';g.textAlign='left';g.textBaseline='middle';g.fillText(txt,px+23,py+14.5);g.globalAlpha=1;
 }
-window.__B.ev=id=>{const e=EVENTS.find(e=>e.id===id);if(!e.ok||e.ok())runEvent(e)};
-window.__B.monster=monster;window.__B.guest=guest;
-window.__B.closed=()=>({f:closedF,sealed:closedF>=0&&closeWarnT<=0});
-window.__B.evState=()=>({active:!!(evActive&&evActive.rem()>0)||!!evActive,name:evActive&&evActive.n,evT});

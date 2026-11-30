@@ -1,5 +1,5 @@
-// ================= OUTILS DU DOIGT, GESTES ET MENU =================
-const IC={
+// ================= BAC À SABLE : OUTILS DU DOIGT, GESTES ET PANNEAU =================
+const TOOL_IC={
  cam:'<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>',
  suivre:'<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
  boom:'<path d="M12 2l2 5 5-2-2 5 5 2-5 2 2 5-5-2-2 5-2-5-5 2 2-5-5-2 5-2-2-5 5 2z"/>',
@@ -26,10 +26,10 @@ function setTool(id){
  for(const b of document.querySelectorAll('#tools button'))b.setAttribute('aria-pressed',b.dataset.t===id);
  $('toolDesc').textContent=t.d;
  if(id==='cam'){chip.classList.remove('on');chip.classList.add('hide')}
- else{chipTxt.innerHTML=`<svg viewBox="0 0 24 24">${IC[id]}</svg>${t.n} · ${t.d.split(/[.:]/)[0].replace('Touchez','touchez').replace('Glissez','glissez').replace('Attrapez','attrapez')}`;chip.classList.add('on');chip.classList.remove('hide')}
+ else{chipTxt.innerHTML=`<svg viewBox="0 0 24 24">${TOOL_IC[id]}</svg>${t.n} · ${t.d.split(/[.:]/)[0].replace('Touchez','touchez').replace('Glissez','glissez').replace('Attrapez','attrapez')}`;chip.classList.add('on');chip.classList.remove('hide')}
 }
 chipX.onclick=()=>setTool('cam');
-setTimeout(()=>{if(tool==='cam')chip.classList.add('hide')},9000);
+
 
 // ----- gestes -----
 const ptrs=new Map();let gest=null;
@@ -53,7 +53,7 @@ function throwFinger(g){
  if(tr.length>=2){const a=tr[0],b=tr[tr.length-1],dt=Math.max(16,b.t-a.t)/16.667;vx=(b.x-a.x)/dt;vy=(b.y-a.y)/dt}
  const sp=Math.hypot(vx,vy),m=sp>22?22/sp:1;vx*=m;vy*=m;
  f.fingerPin=null;for(const p of f.rag){p.vx=vx;p.vy=vy}f.ragPow=Math.hypot(vx,vy);f.ragT=0;f.still=0;f.heat+=5;
- if(f.ragPow>8){FX.text(f.cx(),f.cy()-40,'LANCÉ !','#ffffff',20,45);FX.lines(f.cx(),f.cy(),8,'#ffffff',f.ragPow);sfx('swish')}
+ if(f.ragPow>8){FX.text(f.cx(),f.cy()-40,'LANCÉ !','#ffffff',20,45);FX.lines(f.cx(),f.cy(),8,'#ffffff',f.ragPow);sfx('swish');SAVE.stats.throws++;Save.dirty()}
 }
 let lastPaint=-1;
 function paintWall(w){
@@ -73,6 +73,7 @@ function tapAction(w){
  }
 }
 cv.addEventListener('pointerdown',e=>{
+ if(!Game.gestures)return;
  try{cv.setPointerCapture(e.pointerId)}catch(_){}
  const p=localPt(e);ptrs.set(e.pointerId,p);
  if(ptrs.size===2){
@@ -112,7 +113,8 @@ function endPtr(e){
 }
 cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',endPtr);
 cv.addEventListener('wheel',e=>{
- e.preventDefault();const p=localPt(e),fit=fitZ(),w=toWorld(p.x,p.y);
+ e.preventDefault();if(!Game.gestures&&camMode!=='player')return;
+ if(camMode==='player'){SAVE.settings.zoom=clamp(SAVE.settings.zoom*Math.exp(-e.deltaY*0.001),.6,1.8);return}const p=localPt(e),fit=fitZ(),w=toWorld(p.x,p.y);
  const nz=clamp(cam.z*Math.exp(-e.deltaY*0.0015),fit*0.9,fit*4.5);
  if(camMode==='auto'||camMode==='all')setCam('manual');
  cam.z=nz;if(camMode==='follow')cam.fz=nz;else{cam.x=w.x-(p.x-vw/2)/nz;cam.y=w.y-(p.y-vh/2)/nz}clampCam();
@@ -120,13 +122,13 @@ cv.addEventListener('wheel',e=>{
 
 // ----- menu des outils -----
 const sheet=$('sheet');
-$('tools').innerHTML=TOOLS.map(t=>`<button data-t="${t.id}" aria-pressed="${t.id==='cam'}"><svg viewBox="0 0 24 24">${IC[t.id]}</svg><span>${t.n}</span></button>`).join('');
+$('tools').innerHTML=TOOLS.map(t=>`<button data-t="${t.id}" aria-pressed="${t.id==='cam'}"><svg viewBox="0 0 24 24">${TOOL_IC[t.id]}</svg><span>${t.n}</span></button>`).join('');
 for(const b of document.querySelectorAll('#tools button'))b.onclick=()=>{setTool(b.dataset.t);closeSheet()};
 function buildEvs(){
  const busy=evBusy();
  $('evNow').textContent=busy?'En cours : '+evActive.n.toLowerCase()+' · '+Math.ceil(evActive.rem()/60/speedMul)+' s':(evAuto?'Prochain événement automatique dans '+Math.max(1,Math.ceil(evT/60/speedMul))+' s':'Événements automatiques désactivés');
  $('aStop').disabled=!busy;$('aRand').disabled=busy;
- $('evs').innerHTML=EVENTS.map(e=>{const ok=!busy&&(!e.ok||e.ok());return `<button data-e="${e.id}" ${ok?'':'disabled'} style="--c:${e.c}"><i></i><span>${e.lab}</span></button>`}).join('');
+ $('evs').innerHTML=EVENTS.filter(e=>Game.evAllowed(e)).map(e=>{const ok=!busy&&evOk(e);return `<button data-e="${e.id}" ${ok?'':'disabled'} style="--c:${e.c}"><i></i><span>${e.lab}</span></button>`}).join('');
  for(const b of document.querySelectorAll('#evs button'))b.onclick=()=>{const e=EVENTS.find(x=>x.id===b.dataset.e);if(e&&!evBusy()&&(!e.ok||e.ok())){runEvent(e);closeSheet()}};
 }
 let sheetIv=0;
@@ -135,21 +137,21 @@ function closeSheet(){clearInterval(sheetIv);sheet.classList.remove('open');$('b
 $('bTools').onclick=()=>sheet.hidden?openSheet():closeSheet();
 $('sheetClose').onclick=closeSheet;$('sheetBg').onclick=closeSheet;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!sheet.hidden)closeSheet()});
-function setAuto(v){evAuto=v;if(!v)cancelEvent();else if(!evActive)evT=EV_GAP;$('aAuto').setAttribute('aria-pressed',v);$('aAuto').querySelector('span').textContent=v?'Événements : activés':'Événements : désactivés';updEvUI(true)}
+function setAuto(v){evAuto=v;if(!v)cancelEvent();else if(!evActive)evT=Game.evGap||EV_GAP;$('aAuto').setAttribute('aria-pressed',v);$('aAuto').querySelector('span').textContent=v?'Événements : activés':'Événements : désactivés';updEvUI(true)}
 $('aAuto').onclick=()=>setAuto(!evAuto);
 $('aStop').onclick=()=>{cancelEvent();updEvUI(true)};
 $('aRand').onclick=()=>{if(randomEvent())closeSheet()};
 const bEv=$('bEvent');let evUiKey='';
-bEv.onclick=()=>{randomEvent();updEvUI(true)};
+bEv.onclick=()=>{auInit();randomEvent();updEvUI(true)};
 function updEvUI(force){
  const busy=evBusy(),key=busy+'|'+evAuto+'|'+(busy?Math.ceil(evActive.rem()/60):0)+'|'+Math.ceil(evT/60);
  if(!force&&key===evUiKey)return;evUiKey=key;
  bEv.disabled=busy;bEv.querySelector('span').textContent=busy?'En cours…':'Événement';
+ if(Game.mode!=='sandbox')return;
  if(!sheet.hidden)buildEvs();
 }
 $('aRemix').onclick=()=>{for(let f=0;f<4;f++)if(f!==closedF)setTimeout(()=>mutateFloor(f,true,true),f*350);banner('NOUVELLE ARÈNE','4 étages remixés','#ff5a3c');closeSheet()};
 $('aReset').onclick=()=>{for(const f of fighters)f.kos=0;hudDirty=true;closeSheet()};
 $('aView').onclick=()=>{setCam('all');closeSheet()};
-setTool('cam');chip.classList.add('on');chip.classList.remove('hide');
-setInterval(()=>updEvUI(false),250);
-window.__B.tool=setTool;window.__B.cancelEv=cancelEvent;window.__B.randEv=randomEvent;window.__B.themes=()=>floorTheme.slice();window.__B.tap=(x,y)=>tapAction({x,y});
+setTool('cam');
+setInterval(()=>{if(Game.mode==='sandbox')updEvUI(false)},250);

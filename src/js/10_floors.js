@@ -76,4 +76,3 @@ function drawFloorFx(g){
  g.globalCompositeOperation='source-over';
 }
 
-window.__B.stats=STATS;window.__B.setThemes=a=>{floorTheme=a.slice();for(let f=0;f<4;f++)applyFloorNow(f);allDirty=true;bgDirty=true};

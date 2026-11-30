@@ -1,14 +1,17 @@
 // ================= FX : particules, lueurs, textes, son =================
 let shakeV=0,flashA=0,flashC='#ffffff',invertT=0,slowT=0,slowS=1,punch=0;
-function shake(v){v*=RM?0.25:1;if(v>shakeV)shakeV=Math.min(v,22)}
+// réglages d'accessibilité / performance (pilotés par les paramètres)
+const FXC={shake:1,flash:1,parts:1};
+function shake(v){v*=(RM?0.25:1)*FXC.shake;if(v>shakeV)shakeV=Math.min(v,22)}
 function slowmo(s,frames){if(slowT<=0||s<slowS)slowS=s;slowT=Math.max(slowT,frames)}
-function flash(a,c='#ffffff'){a*=RM?0.3:1;if(a>flashA){flashA=a;flashC=c}}
-function invert(n){if(!RM)invertT=Math.max(invertT,n)}
+function flash(a,c='#ffffff'){a*=(RM?0.3:1)*FXC.flash;if(a>flashA){flashA=a;flashC=c}}
+function invert(n){if(!RM&&FXC.flash>=1)invertT=Math.max(invertT,n)}
 
-const parts=[],texts=[],ghosts=[];let pRing=0;const MAXP=950;
+const parts=[],texts=[],ghosts=[];let pRing=0,MAXP=950;
 const K_DEB=0,K_SHARD=1,K_SMOKE=2,K_DUST=3,K_SPARK=4,K_FIRE=5,K_GLOW=6,K_RING=7,K_STAR=8,K_LINE=9,K_EMBER=10;
 function mk(k,x,y,vx,vy,l,s,c,g=0,dr=0){
  const p={k,x,y,vx,vy,l,m:l,s,c,g,dr,r:Math.random()*TAU,vr:0,add:k>=4};
+ if(FXC.parts<1&&k!==K_RING&&k!==K_GLOW&&Math.random()>FXC.parts)return p;
  if(parts.length<MAXP)parts.push(p);else{if(pRing>=parts.length)pRing=0;parts[pRing++]=p}
  return p;
 }
@@ -121,28 +124,36 @@ function drawTexts(ctx,z){
  ctx.globalAlpha=1;
 }
 
-// ----- son synthétisé -----
-const AU={ctx:null,on:false,m:null,nb:null,last:{},n:0,t0:0};
+// ----- son synthétisé (Web Audio) : effets + bus musique -----
+const AU={ctx:null,ready:false,master:null,fx:null,mus:null,nb:null,last:{},n:0,t0:0};
 function auInit(){
- if(AU.ctx)return;
+ if(AU.ctx){if(AU.ctx.state==='suspended')AU.ctx.resume().catch(()=>{});return}
  try{const C=window.AudioContext||window.webkitAudioContext;AU.ctx=new C();
-  const comp=AU.ctx.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=6;
-  AU.m=AU.ctx.createGain();AU.m.gain.value=0.55;AU.m.connect(comp);comp.connect(AU.ctx.destination);
-  const len=AU.ctx.sampleRate;const b=AU.ctx.createBuffer(1,len,AU.ctx.sampleRate);const d=b.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;AU.nb=b;
+  const c=AU.ctx,comp=c.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=6;
+  AU.master=c.createGain();AU.master.connect(c.destination);
+  AU.fx=c.createGain();AU.fx.connect(comp);comp.connect(AU.master);
+  AU.mus=c.createGain();AU.mus.connect(AU.master);
+  AU.m=AU.fx;
+  const len=c.sampleRate;const b=c.createBuffer(1,len,c.sampleRate);const d=b.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;AU.nb=b;
+  AU.ready=true;auVolumes();
  }catch(e){AU.ctx=null}
 }
-function nz(dur,f0,f1,q,vol,type='bandpass',when=0){
+function auVolumes(){
+ if(!AU.ready)return;const S=SAVE.settings,t=AU.ctx.currentTime;
+ AU.master.gain.setTargetAtTime(S.master,t,.05);AU.fx.gain.setTargetAtTime(0.55*S.sfx,t,.05);AU.mus.gain.setTargetAtTime(0.42*S.music,t,.05);
+}
+function nz(dur,f0,f1,q,vol,type='bandpass',when=0,out){
  const c=AU.ctx,t=c.currentTime+when,s=c.createBufferSource();s.buffer=AU.nb;s.playbackRate.value=rnd(.8,1.2);
  const fl=c.createBiquadFilter();fl.type=type;fl.frequency.setValueAtTime(f0,t);fl.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+dur);fl.Q.value=q;
  const g=c.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);
- s.connect(fl);fl.connect(g);g.connect(AU.m);s.start(t,Math.random()*0.4);s.stop(t+dur+0.05);
+ s.connect(fl);fl.connect(g);g.connect(out||AU.fx);s.start(t,Math.random()*0.4);s.stop(t+dur+0.05);
 }
-function tone(type,f0,f1,dur,vol,when=0){
+function tone(type,f0,f1,dur,vol,when=0,out){
  const c=AU.ctx,t=c.currentTime+when,o=c.createOscillator();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);
- const g=c.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);o.connect(g);g.connect(AU.m);o.start(t);o.stop(t+dur+0.05);
+ const g=c.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);o.connect(g);g.connect(out||AU.fx);o.start(t);o.stop(t+dur+0.05);
 }
 function sfx(n,v=1){
- if(!AU.on||!AU.ctx)return;
+ if(!AU.ready||AU.ctx.state!=='running')return;
  const now=performance.now();if(AU.last[n]&&now-AU.last[n]<45)return;AU.last[n]=now;
  if(now-AU.t0>100){AU.t0=now;AU.n=0}if(++AU.n>8)return;
  v=Math.min(1,v)*(speedMul>1?0.7:1);
@@ -170,5 +181,16 @@ function sfx(n,v=1){
   case 'land':nz(0.12,500,150,0.8,0.3*v,'lowpass');break;
   case 'fire':nz(0.5,400,1200,0.8,0.28*v);break;
   case 'roar':tone('sawtooth',90,45,1.1,0.22*v);tone('square',62,38,1.1,0.1*v);nz(1,700,120,0.6,0.5*v,'lowpass');break;
+  case 'freeze':nz(0.4,7000,2500,2,0.28*v,'highpass');tone('sine',1800,2600,0.3,0.08*v);tone('triangle',900,1300,0.25,0.08*v,0.05);break;
+  case 'pickup':tone('triangle',660,990,0.12,0.2*v);tone('triangle',990,1480,0.16,0.18*v,0.08);break;
+  case 'ui':tone('triangle',880,820,0.05,0.12*v);nz(0.03,4000,3000,3,0.05*v,'highpass');break;
+  case 'uiBack':tone('triangle',620,440,0.07,0.12*v);break;
+  case 'uiOk':tone('triangle',660,990,0.08,0.14*v);tone('triangle',990,1320,0.1,0.12*v,0.06);break;
+  case 'coin':tone('square',1320,1320,0.06,0.06*v);tone('square',1760,1760,0.14,0.06*v,0.06);break;
+  case 'count':tone('square',440,440,0.12,0.12*v);tone('sine',880,880,0.12,0.1*v);break;
+  case 'go':tone('sawtooth',440,880,0.35,0.12*v);tone('square',660,1320,0.35,0.08*v);nz(0.4,800,5000,0.7,0.2*v);break;
+  case 'win':[0,4,7,12].forEach((s,i)=>tone('triangle',523*Math.pow(2,s/12),523*Math.pow(2,s/12),0.22,0.16*v,i*0.11));tone('sawtooth',523,1046,0.6,0.05*v,0.44);break;
+  case 'lose':[7,3,0,-5].forEach((s,i)=>tone('triangle',392*Math.pow(2,s/12),392*Math.pow(2,s/12)*0.98,0.3,0.15*v,i*0.16));break;
+  case 'level':[0,4,7,11,12].forEach((s,i)=>tone('square',659*Math.pow(2,s/12),659*Math.pow(2,s/12),0.12,0.07*v,i*0.07));break;
  }}catch(e){}
 }

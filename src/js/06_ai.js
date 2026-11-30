@@ -1,6 +1,6 @@
 // ================= IA =================
 const AI={
- validT(o){return o&&o.present&&!(o.ko&&o.mode==='rag')&&!o.hidden&&o.state!=='dead'&&o.state!=='leave'},
+ validT(o,f){return o&&o.present&&!(o.ko&&o.mode==='rag')&&!o.hidden&&o.state!=='dead'&&o.state!=='leave'&&(!f||foe(f,o))},
  think(f,k){
   const ai=f.ai;ai.t-=k;ai.idle+=k;
   if(f.state==='hitstun'){
@@ -9,6 +9,8 @@ const AI={
   }
   if(f.state==='attack'){this.comboLogic(f);return}
   if(f.state!=='free')return;
+  if(Game.hold){ai.mv=0;return}
+  if(f.A.passive){ai.mv=0;ai.jump=false;if(f.A.passive==='guard')this.threats(f);return}
   this.threats(f);
   if(f.state!=='free')return;
   if(ai.taunt&&f.onGround){ai.taunt=false;f.startMove('taunt');return}
@@ -30,7 +32,7 @@ const AI={
   if(f.state!=='free')return;
   if(ai.t<=0){ai.t=f.A.react*(0.6+Math.random()*0.9);this.decide(f)}
  },
- nearest(f){let b=null,bd=1e9;for(const o of fighters){if(o===f||!this.validT(o))continue;const d=Math.hypot(o.cx()-f.x,o.cy()-f.y+34);if(d<bd){bd=d;b=o}}return bd<120?b:null},
+ nearest(f){let b=null,bd=1e9;for(const o of fighters){if(o===f||!this.validT(o,f))continue;const d=Math.hypot(o.cx()-f.x,o.cy()-f.y+34);if(d<bd){bd=d;b=o}}return bd<120?b:null},
  usable(f,m,t,len){
   if(!m)return false;if(f.cd[m.n]>0)return false;
   if(m.req==='down'&&!(t.mode==='rag'&&!t.pinBy&&t.ragNearGround&&t.ragNearGround()))return false;if((m.cost||0)>f.energy)return false;
@@ -65,7 +67,7 @@ const AI={
  threats(f){
   const A=f.A;
   for(const e of fighters){
-   if(e===f||!e.present||e.state!=='attack'||!e.move||e.mode!=='norm')continue;
+   if(e===f||!e.present||e.state!=='attack'||!e.move||e.mode!=='norm'||!foe(f,e))continue;
    if(f.seen[e.id]===e.ms)continue;const m=e.move;if(e.mt>m.firstHit||m.firstHit>90)continue;
    const dx=f.x-e.x;if(Math.abs(dx)>m.rng[1]+30||Math.abs(f.y-e.y)>80)continue;if(sgn(dx)!==e.face&&Math.abs(dx)>12)continue;
    f.seen[e.id]=e.ms;const r=Math.random();
@@ -74,7 +76,7 @@ const AI={
   }
   if(monster.alive()&&monster.state==='windup'&&!monster.seen.has(f)){const dx=f.x-monster.x;if(Math.abs(dx)<160&&(sgn(dx)===monster.face||Math.abs(dx)<30)&&Math.abs(f.y-monster.y)<90){monster.seen.add(f);if(Math.random()<A.dodge+A.block+0.25&&f.onGround){this.dodge(f,monster);return}}}
   for(const p of projs){
-   if(p.dead||p.owner===f||(p.seen&&p.seen.has(f)))continue;
+   if(p.dead||p.owner===f||(p.seen&&p.seen.has(f))||!foe(p.owner,f))continue;
    const dx=f.x-p.x;if(sgn(dx)!==sgn(p.vx)||Math.abs(dx)>150||Math.abs(f.y-34-p.y)>48)continue;
    (p.seen||(p.seen=new Set())).add(f);const r=Math.random();
    if(r<0.32&&f.onGround){f.ai.jump=true;f.ai.dj=Math.random()<.5;return}
@@ -97,9 +99,10 @@ const AI={
   let best=null,bs=1e9;
   const stay=f.ai.stayT>0,my=floorOf(f.y-5);
   const cands=monster.alive()&&monster.state!=='enter'?fighters.concat([monster]):fighters;
-  for(const o of cands){if(o===f||!this.validT(o))continue;const of=floorOf(o.fy()-5);if(stay&&of!==my)continue;if(blockedPath(my,of))continue;
+  for(const o of cands){if(o===f||!this.validT(o,f))continue;const of=floorOf(o.fy()-5);if(stay&&of!==my)continue;if(blockedPath(my,of))continue;
    let s=Math.hypot(o.cx()-f.x,(o.fy()-f.y)*1.6)+((d=>d>0?d*420:-d*60)(floorOf(o.fy()-5)-floorOf(f.y-5)))+Math.random()*170;
-   if(o===monster)s-=of===my?240:260;
+   if(o===monster){if(!monster.foe(f))continue;s-=of===my?240:260}
+   if(o.human)s-=Game.focusHuman;
    if(f.grudge===o&&f.grudgeT>0)s-=200;if(o.target===f)s-=70;
    else if(o.target&&o.target!==f&&o.target.target===o)s+=180;
    if(s<bs){bs=s;best=o}}
@@ -108,7 +111,10 @@ const AI={
  decide(f){
   const ai=f.ai,A=f.A;
   ai.retT-=A.react*1.2;
-  if(!this.validT(f.target)||ai.retT<=0||ai.idle>600){f.target=this.pickTarget(f);ai.retT=rnd(90,220);if(ai.idle>600)ai.idle=300}
+  if(!this.validT(f.target,f)||ai.retT<=0||ai.idle>600){f.target=this.pickTarget(f);ai.retT=rnd(90,220);if(ai.idle>600)ai.idle=300}
+  // bonus à ramasser à proximité
+  const pu=PU.near(f,f.target&&this.validT(f.target)?Math.min(320,Math.hypot(f.target.cx()-f.x,f.target.fy()-f.y)):320);
+  if(pu&&f.onGround&&Math.random()<.7){const d=pu.x-f.x;ai.mv=Math.abs(d)>6?sgn(d):0;ai.face=ai.mv||f.face;if(pu.y<f.y-40&&Math.abs(d)<60)ai.jump=true;if(ai.mv)this.handleObstacle(f,ai.mv,null);ai.t=12;return}
   if(f.nav&&!f.onGround)return;
   const t=f.target,gm=floorOf(f.y-5);
   if(ai.goalF!==null&&ai.goalF!==gm&&!(t&&floorOf(t.fy()-5)===gm&&Math.abs(t.cx()-f.x)<70&&Math.random()<.5)){

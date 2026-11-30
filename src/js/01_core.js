@@ -15,6 +15,16 @@ function wpick(arr,wf){let s=0;const ws=arr.map(x=>{const w=Math.max(0,wf(x)||0)
 function rgba(hex,a){const n=parseInt(hex.slice(1),16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`}
 function shade(hex,m){const n=parseInt(hex.slice(1),16);const f=v=>clamp(Math.round(v*m),0,255);return `rgb(${f(n>>16&255)},${f(n>>8&255)},${f(n&255)})`}
 const hash2=(c,r)=>((c*73856093)^(r*19349663)^0x5bd1e995)>>>0;
+// équipes : deux combattants de la même équipe ne se frappent pas (null = environnement)
+const foe=(a,b)=>!(a&&b&&a!==b&&a.team&&a.team===b.team);
+// crochets branchés par le gestionnaire de partie (stats, succès, vibrations)
+const HOOK={hit(){},ko(){},parry(){},super(){},vanish(){},monsterDie(){},pickup(){}};
+// statistiques de la partie en cours
+const RUN={blocks:0};
+// règles de la partie en cours (modifiées par le gestionnaire de partie)
+const RULES={koHits:20,respawn:60*8,koDown:150};
+// arène « propre » (entraînement) : dalles et passerelles, sans obstacles
+let ARENA_CLEAN=false;
 
 const MAT=[null,
  {n:'cadre',hp:1e9},
@@ -84,6 +94,7 @@ function genFloor(f,key){
  const stack=(c,w,h,t)=>{for(let x=c;x<c+w;x++)for(let r=b;r>b-h&&r>=r0;r--)set(x,r,t)};
  const plat=(c,r,w,t=8)=>{for(let x=c;x<c+w;x++)if(x>=1&&x<=47&&get(x,r)===0)set(x,r,t)};
  const hang=(c,h,t)=>{for(let r=r0;r<r0+h;r++)set(c,r,t)};
+ if(ARENA_CLEAN){plat(rint(5,12),b-5,6);plat(rint(33,40),b-5,6);plat(rint(20,26),b-8,5);return L}
  switch(key){
   case 'DOJO':
    for(let i=0,m=rint(2,3);i<m;i++){const c=spot(1);if(c>0)stack(c,1,11,16)}
@@ -133,9 +144,9 @@ function applyFloorNow(f){
  const L=genFloor(f,floorTheme[f]),[r0,r1]=floorRows(f);
  for(let r=r0;r<=r1;r++)for(let c=1;c<=47;c++){const i=ix(c,r),t=L.get(i)||0;gT[i]=gO[i]=t;gHP[i]=t?MAT[t].hp:0;gR[i]=0}
 }
-function initArena(){
+function initArena(themes){
  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const i=ix(c,r);if(c===0||r===0||c===COLS-1||r===ROWS-1){gT[i]=gO[i]=1;gHP[i]=1e9}else{gT[i]=gO[i]=0;gHP[i]=0}gR[i]=0}
- floorTheme=TKEYS.slice().sort(()=>Math.random()-.5).slice(0,4);
+ floorTheme=themes&&themes.length===4?themes.slice():TKEYS.slice().sort(()=>Math.random()-.5).slice(0,4);
  for(let f=0;f<4;f++)applyFloorNow(f);
  allDirty=true;bgDirty=true;
 }
@@ -162,7 +173,7 @@ function damageCell(c,r,amt,o={}){
 }
 function breakCell(c,r,o={}){
  const i=ix(c,r),t=gT[i];if(t<2||hardT(t))return;
- gT[i]=0;gHP[i]=0;dirty.add(i);
+ gT[i]=0;gHP[i]=0;dirty.add(i);if(!o.quiet)RUN.blocks++;
  if(gO[i])gR[i]=o.regen??(isSlabRow(r)?rnd(260,480):rnd(600,1100));
  const m=MAT[t],x=c*CELL+10,y=r*CELL+10;
  FX.breakCell(x,y,t,o.vx||0,o.vy||0,o.quiet);
@@ -223,7 +234,7 @@ function explode(x,y,R,P,owner){
   const cx=c*CELL+10,cy=r*CELL+10,d=Math.hypot(cx-x,cy-y);if(d>R)continue;
   damageCell(c,r,P*1.7*(1-d/R)+6,{vx:(cx-x)/(d||1)*6,vy:(cy-y)/(d||1)*6-2,owner})}
  for(const f of fighters){
-  if(!f.present||f===owner||f.inv>0||(f.ko&&f.mode==='rag'))continue;
+  if(!f.present||f===owner||f.inv>0||(f.ko&&f.mode==='rag')||!foe(owner,f))continue;
   const fx=f.cx(),fy=f.cy(),d=Math.hypot(fx-x,fy-y);if(d>R+14)continue;
   const fall=1-d/(R+14),dx=fx-x,dy=fy-y-18;
   const ang=Math.atan2(dy,Math.abs(dx)||1)/D2R;
