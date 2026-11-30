@@ -1,0 +1,30 @@
+{
+  "appId": "com.jeenius.bastoninfinie",
+  "appName": "Baston Infinie",
+  "webDir": "dist",
+  "backgroundColor": "#07080c",
+  "android": {
+    "backgroundColor": "#07080c",
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 2500,
+      "launchAutoHide": true,
+      "backgroundColor": "#07080c",
+      "showSpinner": false,
+      "androidScaleType": "CENTER_CROP"
+    },
+    "CapacitorUpdater": {
+      "autoUpdate": false,
+      "statsUrl": "",
+      "appReadyTimeout": 15000,
+      "responseTimeout": 30,
+      "autoDeleteFailed": true,
+      "autoDeletePrevious": true,
+      "resetWhenUpdate": true
+    }
+  }
+}

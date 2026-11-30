@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Baston Infinie</string>
+    <string name="title_activity_main">Baston Infinie</string>
+    <string name="package_name">com.jeenius.bastoninfinie</string>
+    <string name="custom_url_scheme">com.jeenius.bastoninfinie</string>
+</resources>

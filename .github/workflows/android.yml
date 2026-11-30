@@ -1,0 +1,104 @@
+name: Android · build & release
+
+# À chaque push : construit le jeu web, l'APK Android et, si la version de package.json
+# n'a pas encore de release, publie une release GitHub contenant :
+#   - BastonInfinie-<version>.apk  (installation / nouvelle version native)
+#   - bundle-<version>.zip          (mise à jour en direct, sans réinstaller l'APK)
+#   - update.json                   (lu par l'application pour détecter les mises à jour)
+on:
+  push:
+    branches: ['**']
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Version
+        id: v
+        run: |
+          echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+          echo "native=$(node -p "require('./package.json').nativeVersion")" >> "$GITHUB_OUTPUT"
+
+      - name: Jeu web + bundle de mise à jour
+        run: npm run release
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Synchroniser le projet Android
+        run: npx cap sync android
+
+      - name: Clé de signature
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          KS="$RUNNER_TEMP/release.jks"
+          if [ -n "$KS_B64" ] && [ -n "$KS_PASS" ]; then
+            echo "$KS_B64" | base64 -d > "$KS"
+            echo "ANDROID_KEYSTORE_PASSWORD=$KS_PASS" >> "$GITHUB_ENV"
+            echo "SIGNING=stable" >> "$GITHUB_ENV"
+          else
+            TMP_PASS="tmp-$(openssl rand -hex 12)"
+            keytool -genkeypair -keystore "$KS" -alias baston -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$TMP_PASS" -keypass "$TMP_PASS" -dname "CN=Baston Infinie (temporaire)"
+            echo "ANDROID_KEYSTORE_PASSWORD=$TMP_PASS" >> "$GITHUB_ENV"
+            echo "SIGNING=temporary" >> "$GITHUB_ENV"
+            echo "::warning::Secrets ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD absents : APK signée avec une clé temporaire."
+          fi
+          echo "ANDROID_KEYSTORE_PATH=$KS" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_ALIAS=baston" >> "$GITHUB_ENV"
+
+      - name: Construire l'APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: Rassembler les fichiers
+        run: cp android/app/build/outputs/apk/release/app-release.apk "release/BastonInfinie-${{ steps.v.outputs.version }}.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BastonInfinie-${{ steps.v.outputs.version }}
+          path: release/
+
+      - name: Publier la release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v${{ steps.v.outputs.version }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "La release $TAG existe déjà : rien à publier. Augmentez \"version\" dans package.json pour publier une mise à jour."
+            exit 0
+          fi
+          if [ "$SIGNING" = "temporary" ]; then
+            printf '\n> APK signée avec une clé temporaire (secrets de signature non configurés).\n' >> release/notes.md
+          fi
+          printf '\n**Installer** : téléchargez `BastonInfinie-%s.apk` sur votre téléphone. Les versions suivantes arrivent toutes seules dans l’application.\n' "${{ steps.v.outputs.version }}" >> release/notes.md
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "Baston Infinie $TAG" --notes-file release/notes.md --latest \
+            "release/BastonInfinie-${{ steps.v.outputs.version }}.apk" release/bundle-*.zip release/update.json
