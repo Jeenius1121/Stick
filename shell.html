@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Baston infinie</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: borne d'arcade de quartier, bruyante et joueuse
+   IDEA: une animation Flash des années 2000 qui ne s'arrête jamais
+   PICTURE: la tour de baston à 4 étages, plein cadre, au centre de l'écran
+   COLOUR: nuit d'acier #07080c, les 4 couleurs des combattants comme seuls accents
+   TYPE: Bungee (enseigne d'arcade) pour les titres, Rubik pour les commandes
+   LAYOUT: fiche des combattants en haut, arène au milieu, commandes en bas */
+:root{color-scheme:dark;--bg:#07080c;--panel:#12151d;--line:#262b38;--ink:#e9edf5;--mute:#8b93a7;--hot:#ff5a3c}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:500 15px/1.3 Rubik,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+#app{height:100vh;height:100dvh;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:8px 12px;padding:8px 12px;flex-wrap:wrap;border-bottom:1px solid var(--line);background:linear-gradient(#12151e,#0b0d13)}
+h1{font:400 22px/1 Bungee,Impact,sans-serif;margin:0;color:#fff;white-space:nowrap}
+h1 span{color:var(--hot)}
+#kolab{display:none;margin-left:auto;font-size:12px;color:var(--mute)}
+#roster{list-style:none;margin:0 0 0 auto;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;flex:1 1 300px;max-width:560px}
+#roster li{display:flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-size:13px;white-space:nowrap}
+#roster i{width:10px;height:10px;border-radius:50%;flex:none;background:currentColor;box-shadow:0 0 8px currentColor}
+#roster span{color:var(--ink);overflow:hidden;text-overflow:ellipsis}
+#roster li.out{opacity:.55;border-style:dashed}
+#roster li.out span{color:#fff;font-weight:700}
+#roster li.out b{display:none}
+#roster b{margin-left:auto;font:400 13px Bungee,Impact,sans-serif;color:#fff}
+#roster b::before{content:"KO ";font:600 10px Rubik,sans-serif;color:var(--mute)}
+main{position:relative;flex:1;min-height:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+#toolchip{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;align-items:center;gap:4px;max-width:calc(100% - 24px);padding:4px 4px 4px 14px;border-radius:22px;background:rgba(10,12,18,.86);border:1px solid var(--line);color:#dfe4ee;font-size:13px;transition:opacity .6s;pointer-events:none;opacity:0}
+#toolchip.on{opacity:1}#toolchip.hide{opacity:0}
+#toolchip.on:not(.hide){pointer-events:auto}
+#toolchip p{margin:0;display:flex;align-items:center;gap:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#toolchip p svg{width:16px;height:16px;flex:none;fill:none;stroke:var(--hot);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#toolchip button,.phead button{width:36px;height:36px;flex:none;border-radius:50%;border:0;background:transparent;color:#fff;display:grid;place-items:center;cursor:pointer}
+#toolchip button svg,.phead button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+#sheet{position:absolute;inset:0;z-index:5}
+#sheetBg{position:absolute;inset:0;background:rgba(3,4,8,.55);opacity:0;transition:opacity .2s}
+#sheet.open #sheetBg{opacity:1}
+.panel{position:absolute;left:0;right:0;bottom:0;max-height:82%;overflow:auto;background:#10131b;border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:8px 14px 16px;transform:translateY(100%);transition:transform .22s ease-out;overscroll-behavior:contain}
+#sheet.open .panel{transform:none}
+.phead{display:flex;align-items:center;justify-content:space-between;position:sticky;top:-8px;background:#10131b;padding-top:6px;z-index:1}
+.phead h2{margin:0;font:400 17px Bungee,Impact,sans-serif;color:#fff}
+.panel h3{margin:14px 0 8px;font:600 12px Rubik,sans-serif;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.grid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:66px;padding:8px 4px;background:var(--panel);border:1px solid var(--line);border-radius:12px;color:var(--ink);font:600 12px Rubik,sans-serif;cursor:pointer}
+.grid button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.grid button[aria-pressed=true]{border-color:var(--hot);background:#24161a;color:#fff}
+.grid button[aria-pressed=true] svg{stroke:var(--hot)}
+.desc{margin:8px 2px 0;font-size:13px;color:var(--mute);line-height:1.4}
+.evs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.evs button{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;color:var(--ink);font:600 13px Rubik,sans-serif;text-align:left;cursor:pointer}
+.evs button i{width:9px;height:9px;border-radius:50%;flex:none;background:var(--c);box-shadow:0 0 8px var(--c)}
+.evs button small{margin-left:auto;font-size:11px;color:var(--mute);font-weight:500}
+.evs button:disabled{opacity:.45;cursor:default}
+.acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.acts button{min-height:44px;padding:6px 10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;color:var(--ink);font:600 13px Rubik,sans-serif;cursor:pointer}
+.acts button[aria-pressed=true]{border-color:#47f59a;color:#fff}
+.acts button:disabled,nav button:disabled{opacity:.4;cursor:default}
+.acts button.hot{border-color:var(--hot);color:#fff;background:#24161a}
+.ev3{grid-template-columns:repeat(3,minmax(0,1fr))}.ev3 button{font-size:12px}
+.panel button:focus-visible,#toolchip button:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+@media(min-width:700px){.evs{grid-template-columns:repeat(3,minmax(0,1fr))}.acts{grid-template-columns:repeat(4,minmax(0,1fr))}.panel{left:50%;right:auto;width:min(640px,100%);transform:translate(-50%,100%)}#sheet.open .panel{transform:translate(-50%,0)}}
+nav{display:flex;gap:6px;padding:8px;padding-bottom:max(8px,env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#0b0d13}
+nav button{flex:1 1 0;min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;font:600 13px Rubik,sans-serif;padding:0 6px;cursor:pointer;white-space:nowrap}
+nav button:hover{border-color:#3a4152}
+nav button:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+nav button[aria-pressed=true]{border-color:var(--hot);color:#fff;background:#1c1416}
+nav svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:560px){nav button{flex-direction:column;gap:2px;font-size:11px;padding:4px 2px}header{padding:6px 8px}h1{font-size:19px}#roster li{padding:4px 6px;font-size:12px;gap:4px}#roster b::before{content:""}#kolab{display:block}}
+</style>
+</head>
+<body>
+<div id="app">
+ <header>
+  <h1>Baston <span>∞</span></h1>
+  <small id="kolab">K.O. infligés par combattant</small>
+  <ul id="roster" aria-label="Combattants et K.O. infligés"></ul>
+ </header>
+ <main id="stage">
+  <canvas id="cv" aria-label="Arène de combat de stickmen à quatre étages"></canvas>
+  <div id="toolchip" class="on"><p id="toolchipTxt">Glissez pour déplacer la caméra · pincez pour zoomer</p><button id="toolchipX" aria-label="Revenir au mode caméra"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div id="sheet" hidden>
+   <div id="sheetBg"></div>
+   <section class="panel" role="dialog" aria-label="Contrôle de la partie">
+    <div class="phead"><h2>Contrôle de la partie</h2><button id="sheetClose" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <h3>Ce que fait le doigt</h3>
+    <div id="tools" class="grid"></div>
+    <p id="toolDesc" class="desc"></p>
+    <h3>Événements</h3>
+    <p id="evNow" class="desc" aria-live="polite"></p>
+    <div class="acts ev3">
+     <button id="aRand" class="hot"><span>Événement aléatoire</span></button>
+     <button id="aStop"><span>Arrêter l'événement</span></button>
+     <button id="aAuto" aria-pressed="true"><span>Événements : activés</span></button>
+    </div>
+    <h3>Choisir un événement</h3>
+    <div id="evs" class="evs"></div>
+    <h3>Partie</h3>
+    <div class="acts">
+     <button id="aView"><span>Voir toute l'arène</span></button>
+     <button id="aRemix"><span>Nouvelle arène</span></button>
+     <button id="aReset"><span>K.O. à zéro</span></button>
+    </div>
+   </section>
+  </div>
+ </main>
+ <nav>
+  <button id="bPause" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg><span>Pause</span></button>
+  <button id="bSpeed" aria-pressed="false" aria-label="Vitesse"><svg viewBox="0 0 24 24"><path d="M4 6l7 6-7 6zM13 6l7 6-7 6z"/></svg><span>×1</span></button>
+  <button id="bCam" aria-pressed="false" aria-label="Caméra : auto"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg><span>Auto</span></button>
+  <button id="bSnd" aria-pressed="false" aria-label="Son"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9a4 4 0 010 6M19.5 6.5a8 8 0 010 11"/></svg><span>Muet</span></button>
+  <button id="bEvent"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.3" fill="currentColor"/><circle cx="15" cy="15" r="1.3" fill="currentColor"/><circle cx="15" cy="9" r="1.3" fill="currentColor"/><circle cx="9" cy="15" r="1.3" fill="currentColor"/></svg><span>Événement</span></button>
+  <button id="bTools" aria-expanded="false" aria-controls="sheet"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Outils</span></button>
+ </nav>
+</div>
+<script>
+'use strict';
+{
+/*JS*/
+}
+</script>
+</body>
+</html>
