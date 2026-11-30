@@ -49,7 +49,7 @@ const UI={
  },
  // ----- navigation -----
  go(name,params={}){
-  if(params.reset)this.stack=[];else if(this.cur&&!params.replace&&this.cur!==name&&!['vs','results','pause','boot'].includes(this.cur))this.stack.push([this.cur,this.params]);
+  if(params.reset)this.stack=[];else if(this.cur&&!params.replace&&this.cur!==name&&!['vs','results','boot'].includes(this.cur))this.stack.push([this.cur,this.params]);
   this.show(name,params);
  },
  show(name,params){
@@ -67,7 +67,7 @@ const UI={
   this.el.innerHTML=this.S[this.cur].call(this,this.params);this.paint(this.el);const sc2=this.el.querySelector('.sb');if(sc2)sc2.scrollTop=y;const after=this.after[this.cur];if(after)after.call(this,this.el,this.params)},
  inGame(){
   const old=this.el;if(old){old.classList.add('leaving');old.classList.remove('on');setTimeout(()=>old.remove(),260)}
-  this.el=null;this.cur=null;this.params=null;document.body.dataset.screen='';document.body.classList.add('ingame');
+  this.el=null;this.cur=null;this.params=null;this.stack=[];document.body.dataset.screen='';document.body.classList.add('ingame');
   if(Match.isPlayer())$('controls').hidden=!TOUCH;
  },
  back(){

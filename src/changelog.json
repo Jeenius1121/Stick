@@ -1,6 +1,18 @@
 [
- {"version":"2.0.0","date":"2026-11-30","title":"La grande refonte : Baston Infinie devient un vrai jeu",
-  "notes":[
+ {
+  "version": "2.0.1",
+  "date": "2026-11-30",
+  "title": "Correctifs",
+  "notes": [
+   "Pause › Paramètres › Retour revient bien au menu pause.",
+   "Carte du joueur lisible sur les petits écrans (entraînement)."
+  ]
+ },
+ {
+  "version": "2.0.0",
+  "date": "2026-11-30",
+  "title": "La grande refonte : Baston Infinie devient un vrai jeu",
+  "notes": [
    "Prends le contrôle d’un combattant : joystick et 6 boutons tactiles, clavier et manette.",
    "6 modes de jeu : Combat, Arcade (6 étapes + boss), Survie par vagues, Paris, Entraînement et le Bac à sable d’origine.",
    "4 nouveaux combattants à débloquer : Jade, Nova l’acrobate, Titan le colosse en armure et Givre qui gèle ses adversaires.",
@@ -9,5 +21,6 @@
    "Nouvelle interface : menu principal sur fond de combat en direct, écrans de sélection, VS, pause et résultats.",
    "Musique procédurale (menu, combat, boss), vibrations, réglages audio, graphismes et commandes.",
    "Application Android qui se met à jour toute seule, sans réinstaller l’APK."
-  ]}
+  ]
+ }
 ]
