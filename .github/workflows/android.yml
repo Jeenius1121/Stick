@@ -63,20 +63,34 @@ jobs:
           KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           KS="$RUNNER_TEMP/release.jks"
+          # espaces / retours à la ligne éventuels collés avec les secrets
+          KS_B64="$(printf '%s' "$KS_B64" | tr -d ' \r\n\t')"
+          KS_PASS="$(printf '%s' "$KS_PASS" | tr -d '\r\n')"
           if [ -n "$KS_B64" ] && [ -n "$KS_PASS" ]; then
-            echo "$KS_B64" | base64 -d > "$KS"
-            echo "ANDROID_KEYSTORE_PASSWORD=$KS_PASS" >> "$GITHUB_ENV"
+            if ! printf '%s' "$KS_B64" | base64 -d > "$KS" 2>/dev/null || [ ! -s "$KS" ]; then
+              echo "::error::Le secret ANDROID_KEYSTORE_BASE64 n'est pas un base64 valide (copiez la longue ligne en entier)."; exit 1
+            fi
+            if ! keytool -list -keystore "$KS" -storepass "$KS_PASS" -alias baston > /dev/null 2>&1; then
+              echo "::error::Impossible d'ouvrir la clé : mot de passe (ANDROID_KEYSTORE_PASSWORD) incorrect ou alias « baston » absent."; exit 1
+            fi
             echo "SIGNING=stable" >> "$GITHUB_ENV"
           else
             TMP_PASS="tmp-$(openssl rand -hex 12)"
             keytool -genkeypair -keystore "$KS" -alias baston -keyalg RSA -keysize 2048 -validity 10000 \
               -storepass "$TMP_PASS" -keypass "$TMP_PASS" -dname "CN=Baston Infinie (temporaire)"
-            echo "ANDROID_KEYSTORE_PASSWORD=$TMP_PASS" >> "$GITHUB_ENV"
+            KS_PASS="$TMP_PASS"
             echo "SIGNING=temporary" >> "$GITHUB_ENV"
-            echo "::warning::Secrets ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD absents : APK signée avec une clé temporaire."
+            echo "::warning::Secrets ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD absents : APK signée avec une clé temporaire, aucune release ne sera publiée."
           fi
-          echo "ANDROID_KEYSTORE_PATH=$KS" >> "$GITHUB_ENV"
-          echo "ANDROID_KEY_ALIAS=baston" >> "$GITHUB_ENV"
+          echo "::add-mask::$KS_PASS"
+          FP="$(keytool -list -v -keystore "$KS" -storepass "$KS_PASS" -alias baston 2>/dev/null | sed -n 's/^[[:space:]]*SHA256: //p' || true)"
+          echo "Empreinte SHA-256 du certificat de signature : $FP"
+          {
+            echo "ANDROID_KEYSTORE_PATH=$KS"
+            echo "ANDROID_KEYSTORE_PASSWORD=$KS_PASS"
+            echo "ANDROID_KEY_ALIAS=baston"
+            echo "SIGNING_FP=$FP"
+          } >> "$GITHUB_ENV"
 
       - name: Construire l'APK
         working-directory: android
@@ -101,9 +115,15 @@ jobs:
             echo "La release $TAG existe déjà : rien à publier. Augmentez \"version\" dans package.json pour publier une mise à jour."
             exit 0
           fi
-          if [ "$SIGNING" = "temporary" ]; then
-            printf '\n> APK signée avec une clé temporaire (secrets de signature non configurés).\n' >> release/notes.md
+          if [ "$SIGNING" != "stable" ]; then
+            echo "::error::Release non publiée : ajoutez les secrets de signature (voir README) pour que les APK s'installent les unes par-dessus les autres. L'APK reste disponible dans les artefacts de ce workflow."
+            exit 1
           fi
-          printf '\n**Installer** : téléchargez `BastonInfinie-%s.apk` sur votre téléphone. Les versions suivantes arrivent toutes seules dans l’application.\n' "${{ steps.v.outputs.version }}" >> release/notes.md
+          {
+            echo
+            echo "**Installer** : téléchargez \`BastonInfinie-${{ steps.v.outputs.version }}.apk\` sur votre téléphone. Les versions suivantes arrivent toutes seules dans l’application."
+            echo
+            echo "<sub>Certificat de signature (SHA-256) : \`$SIGNING_FP\`</sub>"
+          } >> release/notes.md
           gh release create "$TAG" --target "$GITHUB_SHA" --title "Baston Infinie $TAG" --notes-file release/notes.md --latest \
             "release/BastonInfinie-${{ steps.v.outputs.version }}.apk" release/bundle-*.zip release/update.json

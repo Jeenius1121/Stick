@@ -129,7 +129,7 @@ const UI={
 UI.act={
  back(){this.back()},
  start(){auInit();MUSIC.play('menu');sfx('uiOk');this.go('menu',{reset:true});
-  if(!SAVE.seenVersion)setTimeout(()=>this.modal({title:'Bienvenue dans la tour !',color:'#ff5a3c',html:'<p>Huit combattants, quatre étages destructibles et une baston qui ne s’arrête jamais.</p><p>Commence par l’<b>Entraînement</b> pour apprendre les commandes, puis lance-toi en <b>Combat</b>, en <b>Arcade</b> ou en <b>Survie</b>.</p>',buttons:[{t:'Plus tard'},{t:'Entraînement',cls:'primary',fn:()=>this.go('setup',{mode:'training'})}]}),400);
+  if(!SAVE.seenVersion)setTimeout(()=>this.modal({title:'Bienvenue dans la tour !',color:'#ff5a3c',html:'<p>Huit combattants, quatre étages destructibles et une baston qui ne s’arrête jamais.</p><p>Commence par l’<b>Entraînement</b> pour apprendre les commandes, puis lance-toi en <b>Combat</b>, en <b>Arcade</b> ou en <b>Survie</b>.</p><p class="small">Tu réinstalles le jeu ? « Importer » restaure ta progression à partir de ton code de sauvegarde.</p>',buttons:[{t:'Importer',fn:()=>{setTimeout(()=>this.act.importSave.call(this),220)}},{t:'Plus tard'},{t:'Entraînement',cls:'primary',fn:()=>this.go('setup',{mode:'training'})}]}),400);
   else if(SAVE.seenVersion!==APP_VERSION){const c=CHANGELOG.find(c=>c.version===APP_VERSION);if(c)setTimeout(()=>this.modal({title:'Mise à jour installée · v'+esc(APP_VERSION),color:'#47f59a',html:(c.title?`<p class="ct">${esc(c.title)}</p>`:'')+`<ul>${c.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`,buttons:[{t:'Super !',cls:'primary'}]}),400)}
   SAVE.seenVersion=APP_VERSION;Save.dirty();
  },

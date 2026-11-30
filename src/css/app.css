@@ -300,7 +300,8 @@ kbd{flex:none;min-width:74px;text-align:center;font:800 11px var(--fb);letter-sp
 .mbox h3{margin:0;padding:20px 20px 4px;font:400 20px var(--fd);letter-spacing:0;text-transform:none;color:var(--ink)}
 .mbody{padding:6px 20px 8px;overflow-y:auto;color:#c9cfdc;line-height:1.5;font-size:14px}
 .mbody p{margin:8px 0}.mbody ul{margin:8px 0;padding-left:18px}.mbody li{margin:4px 0}
-.mbtns{display:flex;gap:8px;padding:12px 20px 20px}.mbtns .btn{flex:1}
+.mbtns{display:flex;flex-wrap:wrap;gap:8px;padding:12px 20px 20px}.mbtns .btn{flex:1 1 auto;padding:0 14px}
+.mbody .small{font-size:13px;color:var(--mute)}
 .ct{font-weight:700;color:var(--ink)!important}
 .clog{margin-bottom:14px}.clog h4{margin:0;font:400 16px var(--fd);color:var(--ink)}.clog h4 small{font:500 12px var(--fb);color:var(--dim)}
 .code{width:100%;min-height:110px;resize:vertical;border-radius:10px;border:1px solid var(--line2);background:var(--bg2);color:var(--ink);font:12px/1.4 ui-monospace,monospace;padding:10px;user-select:text;-webkit-user-select:text}

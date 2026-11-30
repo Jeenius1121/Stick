@@ -11,7 +11,7 @@ const Platform={
  native:NATIVE,
  nativeBuild:NATIVE_VERSION,nativeVersion:APP_VERSION,
  async init(){
-  const SB=plug('StatusBar');if(SB){SB.setOverlaysWebView({overlay:true}).catch(()=>{});SB.hide().catch(()=>{})}
+  const SB=plug('SystemBars');if(SB){SB.setStyle({style:'DARK'}).catch(()=>{});SB.hide({}).catch(()=>{})}
   const A=plug('App');
   if(A){
    try{const i=await A.getInfo();this.nativeBuild=parseInt(i.build,10)||NATIVE_VERSION;this.nativeVersion=i.version||APP_VERSION}catch(e){}

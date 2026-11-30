@@ -79,14 +79,14 @@ Les réglages permettent de désactiver la mise à jour automatique et de vérif
 
 ### Signature de l’APK
 
-Pour que chaque nouvelle APK puisse s’installer par-dessus l’ancienne, elles doivent toutes être signées avec la même clé. Ajoutez deux secrets dans *Settings › Secrets and variables › Actions* :
+Pour que chaque nouvelle APK s’installe par-dessus l’ancienne (progression conservée), elles sont toutes signées avec la même clé, stockée dans deux secrets du dépôt (*Settings › Secrets and variables › Actions*) :
 
 - `ANDROID_KEYSTORE_BASE64` : le fichier keystore (`.jks`) encodé en base64 (alias `baston`) ;
 - `ANDROID_KEYSTORE_PASSWORD` : son mot de passe.
 
-Sans ces secrets, le workflow signe avec une clé temporaire (l’APK fonctionne, mais une APK suivante ne pourra s’installer qu’après désinstallation — les mises à jour en direct, elles, fonctionnent toujours).
+Le workflow vérifie la clé avant de compiler et affiche l’empreinte SHA-256 du certificat dans les journaux et dans les notes de chaque release. Sans ces secrets (ou s’ils sont invalides), l’APK est tout de même construite et disponible dans les artefacts du workflow, mais **aucune release n’est publiée**, pour ne jamais distribuer une APK signée avec une autre clé.
 
-Générer une clé :
+Générer une nouvelle clé (uniquement pour un nouveau projet — changer de clé oblige à désinstaller l’application) :
 
 ```sh
 keytool -genkeypair -keystore baston.jks -alias baston -keyalg RSA -keysize 2048 -validity 10000
@@ -94,3 +94,7 @@ base64 -w0 baston.jks   # valeur du secret ANDROID_KEYSTORE_BASE64
 ```
 
 Conservez `baston.jks` et son mot de passe en lieu sûr : sans eux, impossible de publier une APK compatible.
+
+### Sauvegarde
+
+La progression est stockée sur le téléphone. *Paramètres › Données › Exporter* produit un code texte ; *Importer* (aussi proposé à l’accueil d’une installation neuve) la restaure, par exemple après une réinstallation ou sur un autre appareil.

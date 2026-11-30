@@ -1,5 +1,16 @@
 [
  {
+  "version": "2.1.0",
+  "date": "2026-11-30",
+  "title": "APK définitive",
+  "notes": [
+   "Nouvelle APK signée avec la clé définitive du jeu : les prochaines APK s’installeront par-dessus, sans rien perdre.",
+   "Plein écran plus fiable : barres système masquées dès le démarrage et respect de l’encoche de l’écran.",
+   "« Importer » directement depuis l’accueil pour restaurer sa progression après une réinstallation.",
+   "Le code de sauvegarde est copié automatiquement avant de télécharger une nouvelle APK."
+  ]
+ },
+ {
   "version": "2.0.1",
   "date": "2026-11-30",
   "title": "Correctifs",

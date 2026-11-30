@@ -38,8 +38,8 @@ const Updater={
  promptNative(){
   const i=this.info;
   UI.modal({title:'Nouvelle version de l’application',color:'#ffd23c',
-   html:`<p>La version <b>v${esc(i.version)}</b> demande d’installer une nouvelle APK (nouvelles fonctions natives). Par précaution, exporte d’abord ta progression (Paramètres › Données › Exporter) : si Android refuse l’installation par-dessus, tu pourras la réimporter après réinstallation.</p>${this.notes()}`,
-   buttons:[{t:'Plus tard'},{t:'Télécharger l’APK',cls:'primary',fn:()=>Platform.open(i.apk&&i.apk.url||RELEASES_URL+'/latest')}]});
+   html:`<p>La version <b>v${esc(i.version)}</b> demande d’installer une nouvelle APK. Installe-la par-dessus l’application actuelle : ta progression est conservée.</p><p class="small">Par sécurité, ton code de sauvegarde sera copié dans le presse-papiers. Si Android refuse l’installation, désinstalle l’ancienne version, installe la nouvelle puis utilise « Importer » à l’accueil.</p>${this.notes()}`,
+   buttons:[{t:'Plus tard'},{t:'Télécharger l’APK',cls:'primary',fn:()=>{Save.write();Platform.copy(Save.exportCode()).then(ok=>{if(ok)UI.toast('Sauvegarde copiée','Ton code de sauvegarde est dans le presse-papiers.','#47f59a','save')});Platform.open(i.apk&&i.apk.url||RELEASES_URL+'/latest')}}]});
  },
  async download(silent){
   const U=Platform.updater(),i=this.info;if(!U||!i)return;
