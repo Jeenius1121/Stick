@@ -183,7 +183,7 @@ const Match={
    add('Meilleur combo · '+st.maxCombo,Math.min(150,st.maxCombo*4));add('Parades · '+st.parries,st.parries*8);add('Supers · '+st.supers,st.supers*10);
   }
   if(c.mode==='survival'){const sv=this.sv;add('Vagues · '+sv.wave,sv.wave*50);S.bestWave=Math.max(S.bestWave,sv.wave);S.bestScore=Math.max(S.bestScore,sv.score);res.score=sv.score;res.wave=sv.wave}
-  if(c.mode==='arcade'){
+  if(c.mode==='arcade'&&this.arc){
    const a=this.arc;SAVE.arcade.best[a.diff]=Math.max(SAVE.arcade.best[a.diff]||0,a.stage+(res.win?1:0));
    if(res.win){add('Étape '+(a.stage+1),60*(a.stage+1));
     if(a.stage>=ARCADE.length-1){SAVE.arcade.done[a.diff]=true;add('Arcade terminée !',600);res.title='CHAMPION !';res.sub='arcade terminée en '+DIFF[a.diff].n;res.arcadeDone=true}
